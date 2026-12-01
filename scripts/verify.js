@@ -79,6 +79,8 @@ const CONTRACTS = {
       ['whenBodyReady', 'DOM 就绪后再挂 UI（document-start 下 body 为 null）'],
       ['student-lesson-report', '课堂回顾页识别'],
       ['xtplayer video', '课堂回顾页播放器选择器'],
+      ['ykt-helper-sentinel', '存活哨兵（脚本注入后立即可见）'],
+      ['[雨课堂助手][ERR]', '模块异常隔离日志'],
     ],
     should: [
       ['digital-human', 'AI 数字人视频兼容'],

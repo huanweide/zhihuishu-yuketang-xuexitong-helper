@@ -178,8 +178,10 @@ function tick() {
 function goNext() {
   const next = getNextJob();
   if (!next) {
-    setStatus('没有未完成的任务点了');
-    stop();
+    // 课堂回顾页没有 leaf-item 任务点列表，这里不能停：
+    // 用户手动切到下一段视频后，tick 里的「视频换片」检测会重新接管。
+    setStatus('没有未完成的任务点（可手动切下一节，脚本会继续接管）');
+    state.endedHandled = true;
     return;
   }
   try {
