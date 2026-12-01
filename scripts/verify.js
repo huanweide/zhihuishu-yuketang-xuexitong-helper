@@ -42,6 +42,7 @@ const CONTRACTS = {
     should: [
       [/allowPointerEvents\s*:\s*false/, 'PointerEvent 派发默认关闭（避免 isTrusted 自伤）'],
       ['GM_setValue', '断点续播持久化'],
+      ['focus-visible', '键盘焦点描边'],
     ],
     forbid: [
       [/\beval\s*\(/, '不得使用 eval'],
@@ -58,6 +59,9 @@ const CONTRACTS = {
     should: [
       ['#curChapterId', '读取章节上下文参数'],
       ['#prev_tab .prev_ul li', '章节总数统计'],
+      ['cxh-sw', '开关控件（toggle）'],
+      ['cxh-sec', '分组标题'],
+      ['focus-visible', '键盘焦点描边'],
     ],
     forbid: [
       [/\beval\s*\(/, '不得使用 eval'],
@@ -76,6 +80,10 @@ const CONTRACTS = {
     should: [
       ['digital-human', 'AI 数字人视频兼容'],
       ['isConnected', '播放器换片判断'],
+      ['setting-actions', '设置面板头部操作组'],
+      ['checkbox-label', '开关行结构'],
+      ['repeating-linear-gradient', '分组虚线标题'],
+      ['focus-visible', '键盘焦点描边'],
     ],
     forbid: [
       [/\beval\s*\(/, '不得使用 eval'],

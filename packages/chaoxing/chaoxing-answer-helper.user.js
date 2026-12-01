@@ -495,20 +495,24 @@
         </div>
 
         <div class="cxh-pane" data-pane="local">
+          <div class="cxh-sec">答案串</div>
           <textarea id="cxh-input" placeholder="C,B,B,D,A&#10;或 1.C 2.B 3.AB&#10;或 CBBBD（全单选）"></textarea>
         </div>
 
         <div class="cxh-pane" data-pane="ai" hidden>
+          <div class="cxh-sec">接口</div>
           <input id="cxh-ai-url" placeholder="API 地址" value="${aiCfg.baseUrl}">
           <input id="cxh-ai-key" type="password" placeholder="API Key（只存本机）" value="${aiCfg.key}">
           <input id="cxh-ai-model" placeholder="模型名" value="${aiCfg.model}">
-          <label class="cxh-check">
-            <input id="cxh-ai-dry" type="checkbox" ${aiCfg.dryRun ? 'checked' : ''}>
-            只预览答案，不填涂
-          </label>
+          <div class="cxh-sec">行为</div>
+          <div class="cxh-row">
+            <label>只预览答案，不填涂</label>
+            <label class="cxh-sw"><input id="cxh-ai-dry" type="checkbox" ${aiCfg.dryRun ? 'checked' : ''}><i></i></label>
+          </div>
         </div>
 
         <div class="cxh-pane" data-pane="watch" hidden>
+          <div class="cxh-sec">播放</div>
           <div class="cxh-row">
             <label>倍速</label>
             <select id="cxh-rate">
@@ -517,11 +521,10 @@
               <option value="1.5">1.5×</option>
               <option value="2">2×</option>
             </select>
+            <label class="cxh-sw"><input id="cxh-watch-mute" type="checkbox" checked><i></i></label>
+            <span class="cxh-swl">静音</span>
           </div>
-          <label class="cxh-check">
-            <input id="cxh-watch-mute" type="checkbox" checked>
-            静音播放
-          </label>
+          <div class="cxh-sec">操作</div>
           <div class="cxh-row">
             <button id="cxh-watch-start">开始看课</button>
             <button id="cxh-watch-stop" class="cxh-ghost">停止</button>
@@ -832,6 +835,28 @@
   .cxh-check{display:flex;align-items:center;gap:6px;font-size:12px;color:#5c636a;margin:2px 0 4px}
   .cxh-check input{width:auto;margin:0}
   .cxh-row{display:flex;align-items:center;gap:8px;margin-top:8px}
+  .cxh-row > label{flex-shrink:0}
+
+  /* 分组标题：居中 + 两侧虚线，把长表单切成可扫读的段（参考 OCS 的信息分区） */
+  .cxh-sec{display:flex;align-items:center;gap:8px;margin:10px 0 7px;
+    font-size:11px;font-weight:600;color:var(--cxh-muted);letter-spacing:.3px}
+  .cxh-sec::before,.cxh-sec::after{content:"";flex:1;height:1px;
+    background:repeating-linear-gradient(90deg,var(--cxh-line) 0 4px,transparent 4px 8px)}
+  .cxh-pane > .cxh-sec:first-child{margin-top:0}
+
+  /* 开关：胶囊轨道 + 白色滑块，选中为品牌渐变 */
+  .cxh-sw{position:relative;display:inline-flex;flex:0 0 auto;margin-left:auto;
+    width:34px;height:20px;cursor:pointer}
+  .cxh-sw input{position:absolute;opacity:0;width:0;height:0;margin:0}
+  .cxh-sw i{position:absolute;inset:0;border-radius:999px;background:#D3D1C7;
+    transition:background .15s}
+  .cxh-sw i::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;
+    border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.22);
+    transition:transform .15s}
+  .cxh-sw input:checked + i{background:linear-gradient(135deg,var(--cxh-brand-b),var(--cxh-brand-d))}
+  .cxh-sw input:checked + i::after{transform:translateX(14px)}
+  .cxh-sw input:focus-visible + i{box-shadow:0 0 0 3px rgba(255,138,61,.28)}
+  .cxh-swl{font-size:12px;color:#5c636a;margin-left:-2px}
   .cxh-row label{color:#5c636a;font-size:12px;white-space:nowrap}
   #cxh-delay{width:70px;padding:5px 7px;border:1px solid #dfe2e6;border-radius:5px;outline:none;font-size:12px}
   #cxh-rate{padding:5px 7px;border:1px solid #dfe2e6;border-radius:5px;outline:none;font-size:12px;background:#fff;color:var(--cxh-ink)}

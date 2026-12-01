@@ -6,8 +6,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Tampermonkey](https://img.shields.io/badge/Tampermonkey-userscript-orange)](https://www.tampermonkey.net/)
 [![Platforms](https://img.shields.io/badge/platforms-3-blue)](#平台能力)
-[![Version](https://img.shields.io/badge/version-1.0.0-blue)](CHANGELOG.md)
-[![Verify](https://img.shields.io/badge/verify-81%20checks%20passing-brightgreen)](scripts/verify.js)
+[![Version](https://img.shields.io/badge/version-1.0.1-blue)](CHANGELOG.md)
+[![Verify](https://img.shields.io/badge/verify-89%20checks%20passing-brightgreen)](scripts/verify.js)
 
 ---
 
@@ -161,7 +161,7 @@ node scripts/verify.js
 
 **判定规则：`必须项` 失败为 0 = 本轮迭代完成。** 有 `必须项` 失败就返回非 0，不允许提交。
 
-检查分五类，共 81 项：
+检查分五类，共 89 项：
 
 | 类别 | 检查什么 |
 |---|---|

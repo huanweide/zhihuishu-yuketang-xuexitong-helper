@@ -4904,6 +4904,9 @@ window.__ZHS_BUILD__.version = "0.6.71";
 @media (max-height: 560px) { .wrap { --zhs-body-max: 150px; } }
 @media (max-height: 430px) { .wrap { --zhs-body-max: 110px; } }
 
+/* 键盘可达性：Tab 到任意按钮时给出清晰的品牌色描边，鼠标点击不出现 */
+.wrap button:focus-visible { outline: 2px solid var(--zhs-brand-b); outline-offset: 2px; }
+
 .mini { width: 44px; height: 44px; border-radius: 50%;
   background: linear-gradient(135deg, var(--zhs-brand-b), var(--zhs-brand-d));
   color: var(--zhs-n-0); display: flex; align-items: center; justify-content: center; cursor: pointer;

@@ -19,34 +19,40 @@
   --ykt-shadow: 0 10px 30px rgba(0,0,0,.18);
 }
 
-/* ===== 工具栏：悬浮胶囊（参考 OCS 的可拖拽小窗，去掉方框感）===== */
+/* ===== 工具栏：方形小按钮组（参考 OCS 的工具条，浅底 + 细边框 + 选中描边）===== */
 #ykt-helper-toolbar{
   position: fixed; z-index: calc(var(--ykt-z) + 1);
   left: 15px; bottom: 15px;
-  height: 38px; padding: 4px 8px;
-  display: flex; gap: 2px; align-items: center;
-  background: rgba(255,255,255,.96);
-  border: 1px solid rgba(0,0,0,.08);
-  border-radius: 999px;
-  box-shadow: 0 6px 20px rgba(0,0,0,.14);
-  backdrop-filter: blur(6px);
+  height: 40px; padding: 5px 6px;
+  display: flex; gap: 4px; align-items: center;
+  background: linear-gradient(180deg, #FFFFFF, #FBFBF9);
+  border: 1px solid rgba(0,0,0,.1);
+  border-radius: 10px;
+  box-shadow: 0 2px 10px rgba(0,0,0,.1);
 }
 
 #ykt-helper-toolbar .btn{
   display: inline-flex; align-items: center; justify-content: center;
-  width: 30px; height: 30px; padding: 0; cursor: pointer;
-  border-radius: 999px;
-  font-size: 15px; line-height: 1; user-select: none;
+  width: 28px; height: 28px; padding: 0; cursor: pointer;
+  border: 1px solid transparent; border-radius: 6px;
+  font-size: 14px; line-height: 1; user-select: none;
   color: var(--ykt-muted);
-  transition: background .12s, color .12s, transform .12s;
+  transition: background .12s, color .12s, border-color .12s, box-shadow .12s;
 }
-#ykt-helper-toolbar .btn:hover{ background: var(--ykt-soft); color: var(--ykt-hover); transform: translateY(-1px); }
+#ykt-helper-toolbar .btn:hover{
+  background: var(--ykt-soft); border-color: #FFD9B0; color: var(--ykt-hover);
+}
+#ykt-helper-toolbar .btn:active{ background: #FFE9D2; }
 #ykt-helper-toolbar .btn.active{
   background: linear-gradient(135deg, var(--ykt-brand-b), var(--ykt-brand-d));
-  color: #fff;
+  border-color: transparent; color: #fff;
+  box-shadow: 0 2px 6px rgba(255,82,119,.3);
+}
+#ykt-helper-toolbar .btn:focus-visible{
+  outline: 2px solid var(--ykt-brand-b); outline-offset: 2px;
 }
 #ykt-helper-toolbar .sep{
-  width: 1px; height: 16px; margin: 0 3px;
+  width: 1px; height: 16px; margin: 0 2px;
   background: rgba(0,0,0,.1);
 }
 
@@ -82,11 +88,29 @@
 .panel-body{ padding: 10px 12px; }
 .close-btn{ cursor: pointer; color: rgba(255,255,255,.72); }
 .close-btn:hover{ color: #fff; }
+/* 深色头部里的操作按钮：半透明白底，避免和正文按钮抢视觉 */
+.panel-header .setting-actions{ display: flex; gap: 6px; margin-left: auto; }
+.panel-header .setting-actions button{
+  height: 26px; padding: 0 10px; border-radius: 6px; font-size: 12px;
+  border: 1px solid rgba(255,255,255,.22);
+  background: rgba(255,255,255,.14); color: #fff; cursor: pointer;
+}
+.panel-header .setting-actions button:hover{ background: rgba(255,255,255,.26); }
 
 /* ===== 设置面板 (#ykt-settings-panel) ===== */
-#ykt-settings-panel .settings-content{ display: flex; flex-direction: column; gap: 14px; }
-#ykt-settings-panel .setting-group{ border: 1px dashed var(--ykt-border); border-radius: 6px; padding: 10px; }
-#ykt-settings-panel .setting-group h4{ margin: 0 0 8px 0; font-size: 14px; }
+#ykt-settings-panel .settings-content{ display: flex; flex-direction: column; gap: 18px; }
+/* 分组标题：居中 + 两侧虚线（把长表单切成可扫读的段，参考 OCS 的分区方式） */
+#ykt-settings-panel .setting-group{ border: 0; border-radius: 0; padding: 0; }
+#ykt-settings-panel .setting-group h4{
+  display: flex; align-items: center; gap: 10px;
+  margin: 0 0 10px 0; font-size: 12px; font-weight: 600;
+  color: var(--ykt-muted); letter-spacing: .3px;
+}
+#ykt-settings-panel .setting-group h4::before,
+#ykt-settings-panel .setting-group h4::after{
+  content: ""; flex: 1; height: 1px;
+  background: repeating-linear-gradient(90deg, var(--ykt-border) 0 4px, transparent 4px 8px);
+}
 #ykt-settings-panel .setting-item{ display: flex; align-items: center; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
 #ykt-settings-panel label{ font-size: 13px; }
 #ykt-settings-panel input[type="text"],
@@ -102,21 +126,35 @@
 }
 #ykt-settings-panel button:hover{ background: #FFF4E8; border-color: var(--ykt-accent); }
 
-/* 自定义复选框（与手写脚本一致的视觉语义） */
-#ykt-settings-panel .checkbox-label{ position: relative; padding-left: 26px; cursor: pointer; user-select: none; }
-#ykt-settings-panel .checkbox-label input{ position: absolute; opacity: 0; cursor: pointer; height: 0; width: 0; }
+/* 开关：整行可点，右侧胶囊 + 白色滑块；选中为品牌渐变 */
+#ykt-settings-panel .checkbox-label{
+  position: relative; display: flex; align-items: center; gap: 10px;
+  width: 100%; padding-left: 0; cursor: pointer; user-select: none;
+}
+#ykt-settings-panel .checkbox-label input{
+  position: absolute; opacity: 0; width: 0; height: 0; cursor: pointer;
+}
 #ykt-settings-panel .checkbox-label .checkmark{
-  position: absolute; left: 0; top: 50%; transform: translateY(-50%);
-  height: 16px; width: 16px; border:1px solid var(--ykt-border-strong); border-radius: 3px; background: #fff;
+  position: relative; order: 2; margin-left: auto; flex: 0 0 auto;
+  width: 34px; height: 20px; border: 0; border-radius: 999px; background: #D3D1C7;
+  transition: background .15s;
+}
+#ykt-settings-panel .checkbox-label .checkmark::after{
+  content: ""; position: absolute; display: block;
+  left: 2px; top: 2px; width: 16px; height: 16px;
+  border: 0; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 2px rgba(0,0,0,.22); transform: none;
+  transition: transform .15s;
 }
 #ykt-settings-panel .checkbox-label input:checked ~ .checkmark{
-  background: var(--ykt-accent); border-color: var(--ykt-accent);
+  background: linear-gradient(135deg, var(--ykt-brand-b), var(--ykt-brand-d));
 }
-#ykt-settings-panel .checkbox-label .checkmark:after{
-  content: ""; position: absolute; display: none;
-  left: 5px; top: 1px; width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg);
+#ykt-settings-panel .checkbox-label input:checked ~ .checkmark::after{
+  display: block; transform: translateX(14px);
 }
-#ykt-settings-panel .checkbox-label input:checked ~ .checkmark:after{ display: block; }
+#ykt-settings-panel .checkbox-label input:focus-visible ~ .checkmark{
+  box-shadow: 0 0 0 3px rgba(255,138,61,.28);
+}
 
 /* ===== AI 解答面板 (#ykt-ai-answer-panel) ===== */
 #ykt-ai-answer-panel .ai-question{
