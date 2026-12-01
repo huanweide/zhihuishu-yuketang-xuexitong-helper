@@ -187,7 +187,7 @@
 .cprog-bar > i { display: block; height: 100%; width: 0;
   background: linear-gradient(90deg, var(--zhs-ok-400), var(--zhs-ok-500)); border-radius: 3px; transition: width .4s; }
 
-.row { display: flex; align-items: center; justify-content: space-between; gap: var(--zhs-s2); padding: var(--zhs-s1) 0; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: var(--zhs-s2); padding: var(--zhs-s1) 0; min-height: 30px; }
 .row label { color: var(--zhs-n-900); min-width: 0; }
 .row .val { color: var(--zhs-n-600); font-size: 11px; flex-shrink: 0; }
 /* 开关/输入框不能被长中文标签挤变形 */
@@ -215,13 +215,15 @@
 .dlg-card.s-dlg-pending .dlg-dot { background: var(--zhs-danger-400); animation: zhs-pulse 1.2s ease-in-out infinite; }
 @keyframes zhs-pulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.4); opacity: .5; } }
 
-.sw { width: 36px; height: 19px; border-radius: 10px; background: var(--zhs-n-250); position: relative;
+/* 开关：34×20 胶囊，和学习通 / 雨课堂完全同规格 */
+.sw { width: 34px; height: 20px; border-radius: 999px; background: var(--zhs-n-250); position: relative;
   cursor: pointer; border: none; transition: background .15s; flex: 0 0 auto; }
-.sw.on { background: var(--zhs-ok-400); }
+.sw.on { background: linear-gradient(135deg, var(--zhs-brand-b), var(--zhs-brand-d)); }
 .sw:disabled { opacity: .45; cursor: not-allowed; }
-.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px;
+.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
   border-radius: 50%; background: var(--zhs-n-0); transition: left .15s; box-shadow: var(--zhs-sh-sm); }
-.sw.on::after { left: 19px; }
+.sw.on::after { left: 16px; }
+.sw:focus-visible { outline: 2px solid var(--zhs-brand-b); outline-offset: 2px; }
 
 .logs { font-family: ui-monospace, Consolas, monospace; font-size: 11px; line-height: 1.6; }
 .logs div { padding: 1px 0; word-break: break-all; color: var(--zhs-n-800); }
@@ -286,13 +288,20 @@
 .mini-btn { font-size: 10px; padding: var(--zhs-s1) var(--zhs-s2); border: 1px solid var(--zhs-line-strong);
   border-radius: var(--zhs-r-sm); background: var(--zhs-n-0); cursor: pointer; color: var(--zhs-n-900);
   transition: background .12s, opacity .12s; }
-.mini-btn:hover:not(:disabled) { background: var(--zhs-n-150); }
+.mini-btn:hover:not(:disabled) { background: var(--zhs-brand-b); border-color: var(--zhs-brand-b); color: var(--zhs-n-0); }
+.mini-btn:active:not(:disabled) { transform: scale(.97); }
 .mini-btn:disabled { opacity: .55; cursor: not-allowed; }
 .mini-btn.ok { background: var(--zhs-ok-bg); border-color: var(--zhs-ok-400); color: var(--zhs-ok-ink2); }
 .mini-btn.bad { background: var(--zhs-danger-bg); border-color: var(--zhs-danger-400); color: var(--zhs-danger-ink); }
 
 .hint { font-size: 10px; color: var(--zhs-n-600); padding: var(--zhs-s1) 0 var(--zhs-s2); line-height: 1.6; min-width: 0; overflow-wrap: anywhere; }
-.sec-title { margin: var(--zhs-s3) 0 var(--zhs-s1); font-size: 12px; font-weight: 600; color: var(--zhs-pri-400); }
+/* 分组标题：居中 + 两侧虚线，和学习通 / 雨课堂同一套分区语言 */
+.sec-title { display: flex; align-items: center; gap: var(--zhs-s2);
+  margin: var(--zhs-s4) 0 var(--zhs-s2); font-size: 11px; font-weight: 600;
+  color: var(--zhs-n-600); letter-spacing: .3px; }
+.sec-title::before, .sec-title::after { content: ""; flex: 1; height: 1px;
+  background: repeating-linear-gradient(90deg, var(--zhs-line) 0 4px, transparent 4px 8px); }
+.pane > .sec-title:first-child { margin-top: 0; }
 
 /* 首次使用引导卡 */
 .guide { margin: 0 0 var(--zhs-s3); padding: var(--zhs-s3); border-radius: var(--zhs-r-md); background: var(--zhs-pri-bg);
@@ -374,10 +383,10 @@
 
 /* 开关：滑块平滑滑动 + 开态微光晕（点开关不再是瞬移） */
 .sw::after { transition: left .2s cubic-bezier(.4,0,.2,1); }
-.sw.on { box-shadow: 0 0 0 3px rgba(29,158,117,.18); }
+.sw.on { box-shadow: 0 0 0 3px rgba(255,82,119,.16); }
 
 /* 动作按钮：胶囊化 + 悬浮上浮 + 按压下压 + 更立体阴影（更现代、更跟手） */
-.foot button { border-radius: 999px; box-shadow: var(--zhs-sh-sm); transition: transform .12s ease, box-shadow .12s ease, background .2s ease; }
+.foot button { border-radius: var(--zhs-r-sm); box-shadow: var(--zhs-sh-sm); transition: transform .12s ease, box-shadow .12s ease, background .2s ease; }
 .foot button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: var(--zhs-sh-md); }
 .foot button:active:not(:disabled) { transform: translateY(1px) scale(.97); }
 
@@ -820,6 +829,7 @@
       <div class="logs"></div>
     </div>
     <div class="pane" data-pane="cfg">
+      <div class="sec-title">播放与学习</div>
       <div class="row"><label>自动播放</label><button class="sw" data-cfg="autoPlay"></button></div>
       <div class="row"><label>自动下一节</label><button class="sw" data-cfg="autoNext"></button></div>
       <div class="row"><label>跳过已完成</label><button class="sw" data-cfg="skipFinished"></button></div>
