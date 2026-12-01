@@ -76,6 +76,9 @@ const CONTRACTS = {
       ['fetchtimeline', '实时题：时间线拦截'],
       ['unlockproblem', '实时题：解锁题目拦截'],
       ['/api/v3/lesson/problem/answer', '协议层答题提交接口'],
+      ['whenBodyReady', 'DOM 就绪后再挂 UI（document-start 下 body 为 null）'],
+      ['student-lesson-report', '课堂回顾页识别'],
+      ['xtplayer video', '课堂回顾页播放器选择器'],
     ],
     should: [
       ['digital-human', 'AI 数字人视频兼容'],

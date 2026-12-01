@@ -4,7 +4,7 @@ export const meta = `
 // ==UserScript==
 // @name         Rui · 瑞的网课助手（雨课堂）
 // @namespace    https://github.com/ZaytsevZY/yuketang-helper-auto
-// @version      1.22.1
+// @version      1.22.2
 // @description  课堂习题提示，AI解答习题
 // @license      MIT
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=yuketang.cn

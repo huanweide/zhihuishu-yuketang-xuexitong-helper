@@ -7,82 +7,42 @@ import { installToolbar } from './ui/toolbar.js';
 import { actions } from './state/actions.js';
 import { ui } from './ui/ui-api.js'; 
 
-(function loadFA() {
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css';
-  document.head.appendChild(link);
-})();
+// 图标全部改为 emoji 内联文本：不再依赖 cdnjs 的 Font Awesome。
+// 国内网络下 cdnjs 经常超时，之前表现为「按钮在、图标空白」，看起来像没装上。
 
-function maybeAutoReloadOnMount() {
-  try {
-    // If the script is mounted after DOM is already ready, reload once so XHR/WS interceptors can arm early.
-    // Guarded by sessionStorage to avoid infinite reload loops.
-    const key = '__ykt_helper_auto_reload_once__';
-    if (document.readyState === 'loading') return false;
-    if (!window.sessionStorage) return false;
-    if (window.sessionStorage.getItem(key) === '1') return false;
-
-    window.sessionStorage.setItem(key, '1');
-    console.log('[YKT-Helper][INFO] Late mount detected; reloading once to arm interceptors.');
-    window.setTimeout(() => window.location.reload(), 50);
-    return true;
-  } catch {
-    return false;
-  }
+/**
+ * 等 <body> 就绪再挂 UI。
+ *
+ * 本脚本以 document-start 运行（雨课堂必须在页面脚本前拦截 WebSocket / XHR），
+ * 但那一刻 document.body 还是 null。原来直接 appendChild 会抛
+ * "Cannot read properties of null (reading 'appendChild')"，
+ * 导致整个 main 中断：面板、工具条、自动作答全都不执行 —— 表现就是「装了没反应」。
+ */
+function whenBodyReady(fn) {
+  if (document.body) return fn();
+  document.addEventListener('DOMContentLoaded', fn, { once: true });
 }
-function startPeriodicReload(opts = {}) {
-  try {
-    const intervalMs = Number.isFinite(opts.intervalMs) ? opts.intervalMs : 5 * 60 * 1000;
-    const onlyWhenHidden = (opts.onlyWhenHidden !== false);
-    const skipLessonPages = (opts.skipLessonPages !== false);
 
-    if (!Number.isFinite(intervalMs) || intervalMs <= 0) return;
-
-      window.setInterval(() => {
-    try {
-      console.log('[雨课堂助手]][DEBUG] periodic tick', {
-        pathname: window.location.pathname,
-        hidden: document.hidden
-      });
-
-      if (skipLessonPages && /\/lesson\//.test(window.location.pathname)) {
-        console.log('[雨课堂助手][DEBUG] skip reload: lesson page');
-        return;
-      }
-      if (onlyWhenHidden && !document.hidden) {
-        console.log('[雨课堂助手][DEBUG] skip reload: page visible');
-        return;
-      }
-
-      console.log('[雨课堂助手][INFO] Periodic reload triggered to avoid zombie session.');
-      window.location.reload();
-    } catch (e) {
-      console.error(e);
-    }
-  }, intervalMs);
-  } catch {}
-}
 (function main() {
-  if (maybeAutoReloadOnMount()) return;
-  startPeriodicReload({ intervalMs: 1 * 60 * 1000, onlyWhenHidden: false, skipLessonPages: true });
-  // 样式/图标
-  injectStyles();
-
-  // 挂 UI
-  ui._mountAll?.();  
-
-  // 再装网络拦截
+  // 网络拦截必须第一时间装，不能等 DOM
   installWSInterceptor();
   installXHRInterceptor();
 
-  // 加载工具条
-  installToolbar();
+  whenBodyReady(() => {
+    // 样式/图标
+    injectStyles();
 
-  // 启动自动作答轮询
-  actions.startAutoAnswerLoop();
+    // 挂 UI
+    ui._mountAll?.();
 
-  // 更新课件加载
-  actions.launchLessonHelper();
+    // 工具条
+    installToolbar();
+
+    // 自动作答轮询
+    actions.startAutoAnswerLoop();
+
+    // 课件/课堂加载
+    actions.launchLessonHelper();
+  });
 })();
 

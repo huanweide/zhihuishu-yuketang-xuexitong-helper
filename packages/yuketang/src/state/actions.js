@@ -308,7 +308,8 @@ export const actions = {
 
   launchLessonHelper() {
     const path = window.location.pathname;
-    const m = path.match(/\/lesson\/fullscreen\/v3\/([^/]+)/);
+    // 直播/上课页 + 课堂回顾页（/v2/web/student-lesson-report/<课堂号>/…）
+    const m = path.match(/\/lesson\/fullscreen\/v3\/([^/]+)/) || path.match(/\/student-lesson-report\/(\d+)/);
     repo.currentLessonId = m ? m[1] : null;
     if (repo.currentLessonId) {
       console.log(`[雨课堂助手][DBG] 检测到课堂页面 lessonId: ${repo.currentLessonId}`);

@@ -21,8 +21,8 @@ export function showAutoAnswerPopup(problem, aiAnswer, cfg = {}) {
   popup.innerHTML = `
     <div class="popup-content">
       <div class="popup-header">
-        <h4><i class="fas fa-robot"></i> AI自动作答成功</h4>
-        <span class="close-btn" title="关闭"><i class="fas fa-times"></i></span>
+        <h4><i class="ico">🤖</i> AI自动作答成功</h4>
+        <span class="close-btn" title="关闭"><i class="ico">×</i></span>
       </div>
       <div class="popup-body">
         <div class="popup-row popup-answer">

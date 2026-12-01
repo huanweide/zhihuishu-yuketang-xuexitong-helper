@@ -1,6 +1,8 @@
 /* ===== 通用 & 修复 ===== */
 #watermark_layer { display: none !important; visibility: hidden !important; }
 .hidden { display: none !important; }
+/* 原 Font Awesome 图标位改为 emoji 文本，重置 <i> 的斜体与行高 */
+.ico { font-style: normal; line-height: 1; }
 
 :root{
   --ykt-z: 10000000;

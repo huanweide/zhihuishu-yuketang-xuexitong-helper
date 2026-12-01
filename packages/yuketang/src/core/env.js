@@ -49,11 +49,4 @@ export function randInt(l, r) {
   return l + Math.floor(Math.random() * (r - l + 1));
 }
 
-export async function ensureFontAwesome() {
-  const href = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css';
-  if ([...document.styleSheets].some(s => s.href === href)) return;
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = href;
-  document.head.appendChild(link);
-}
+// 图标已全部本地化为 emoji，不再从 cdnjs 拉 Font Awesome（国内经常超时）。

@@ -28,12 +28,20 @@ function log(...a) {
 }
 
 function getVideo() {
-  // 普通课件视频 + AI 数字人视频。
-  // OCS（ocsjs/ocsjs 5.0 yuketang.ts）对数字人单独走 ai_watch，
-  // 但两者的媒体元素都是 <video>，统一取第一个可用的即可覆盖。
-  return document.querySelector(
-    '.detail-container video, .digital-human-video-element-selector video, video.digital-human-video-element-selector'
+  // 雨课堂的播放器容器随页面类型变化：
+  //   普通课件       .detail-container video
+  //   课堂回顾       .xtplayer / .video-container（路径 /v2/web/student-lesson-report/…）
+  //   AI 数字人      .digital-human-video-element-selector
+  // 精确选择器都落空时，退回「页面里第一个有有效时长的 video」，
+  // 避免改版或新页面类型直接判成「没有视频」。
+  const direct = document.querySelector(
+    '.detail-container video, .xtplayer video, .video-container video, ' +
+      '.digital-human-video-element-selector video, video.digital-human-video-element-selector'
   );
+  if (direct) return direct;
+
+  const all = Array.from(document.querySelectorAll('video'));
+  return all.find((v) => Number.isFinite(v.duration) && v.duration > 0) || null;
 }
 
 function getJobs() {
