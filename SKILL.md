@@ -216,9 +216,11 @@ node scripts/check-wiring.js     # 18 项接线检查（按钮绑定 / 操作反
 ```
 rui-course-assistant/
 ├── platforms.json      平台注册表（能力、风险、源项目路径）
+├── skills/             三平台 Agent 操作技能（页面识别 / 元素地图 / 红线 / 验收）
 ├── scripts/
 │   ├── detect.js       平台识别
 │   ├── build-all.js    三平台构建
+│   ├── check-wiring.js 面板接线检查
 │   └── verify.js       产物验收（完成判别标准）
 └── dist/
     ├── rui-course-assistant.user.js   三平台合一（推荐，装这一个）

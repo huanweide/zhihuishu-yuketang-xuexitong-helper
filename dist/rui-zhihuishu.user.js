@@ -4917,7 +4917,8 @@ window.__ZHS_BUILD__.version = "0.6.71";
 
 .panel { width: 330px; background: var(--zhs-n-0); border: 1px solid var(--zhs-line); border-radius: var(--zhs-r-lg);
   overflow: hidden; box-shadow: var(--zhs-sh-lg); display: none; }
-.panel.show { display: block; }
+.panel.show { display: block; animation: zhs-pop .2s cubic-bezier(.2,.8,.3,1); }
+@keyframes zhs-pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
 
 /* 头部：深色底 + 品牌渐变线（我们自己的一套，不用平台蓝） */
 .head { position: relative; padding: var(--zhs-s3) var(--zhs-s3);
@@ -5741,7 +5742,8 @@ window.__ZHS_BUILD__.version = "0.6.71";
   </div>
   <div class="about">
     <div class="about-head"><span class="retri">ReTri</span><span class="about-sub">智慧树助手 · 永久免费</span></div>
-    <a class="about-link" href="https://github.com/huanweide/zhihuishu-helper" target="_blank" rel="noopener">⭐ 给作者点个 Star 支持一下</a>
+    <a class="about-link" href="https://github.com/huanweide/rui-course-assistant" target="_blank" rel="noopener">⭐ 三平台总仓库 · 给个 Star</a>
+    <a class="about-link" href="https://github.com/huanweide/rui-course-assistant#使用须知" target="_blank" rel="noopener">📖 使用须知（必读）</a>
     <div class="sf-box">
       <div class="sec-title">🔑 还没有 API Key？免费领硅基流动</div>
       <div class="hint">硅基流动是 DeepSeek / 大模型中转站，稳定且价格友好。用下方邀请链接注册，双方都有额度赠送。</div>
@@ -5750,6 +5752,57 @@ window.__ZHS_BUILD__.version = "0.6.71";
     </div>
   </div>
 </div>`;
+    },
+
+    /**
+     * 悬浮球拖动：按住拖动、松手记住位置；只点不拖则展开面板。
+     * 用位移阈值区分「拖」和「点」，避免拖完误触展开。
+     */
+    _bindMiniDrag(mini) {
+      if (!mini) return;
+      let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+
+      try {
+        const saved = JSON.parse(localStorage.getItem('zhs_mini_pos') || 'null');
+        if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
+          mini.style.left = saved.x + 'px';
+          mini.style.top = saved.y + 'px';
+          mini.style.right = 'auto';
+          mini.style.bottom = 'auto';
+        }
+      } catch (e) { /* 忽略 */ }
+
+      mini.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        dragging = true;
+        this._miniDragged = false;
+        const r = mini.getBoundingClientRect();
+        sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top;
+        e.preventDefault();
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - sx, dy = e.clientY - sy;
+        if (Math.abs(dx) + Math.abs(dy) > 3) this._miniDragged = true;
+        const w = window.innerWidth, h = window.innerHeight;
+        mini.style.left = Math.max(0, Math.min(w - 44, ox + dx)) + 'px';
+        mini.style.top = Math.max(0, Math.min(h - 44, oy + dy)) + 'px';
+        mini.style.right = 'auto';
+        mini.style.bottom = 'auto';
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!dragging) return;
+        dragging = false;
+        if (!this._miniDragged) return;
+        try {
+          localStorage.setItem('zhs_mini_pos', JSON.stringify({
+            x: parseInt(mini.style.left, 10) || 0,
+            y: parseInt(mini.style.top, 10) || 0,
+          }));
+        } catch (e) { /* 忽略 */ }
+      });
     },
 
     _bind(box) {
@@ -5761,8 +5814,11 @@ window.__ZHS_BUILD__.version = "0.6.71";
         $('.mini').style.display = 'flex';
       };
       $('.mini').onclick = () => {
+        if (this._miniDragged) { this._miniDragged = false; return; }
+        $('.mini').style.display = 'none';
         $('.panel').classList.add('show');
       };
+      this._bindMiniDrag($('.mini'));
 
       // 切换 tab
       box.querySelectorAll('.tabs button').forEach((btn) => {

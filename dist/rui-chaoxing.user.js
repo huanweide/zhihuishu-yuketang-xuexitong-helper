@@ -546,7 +546,11 @@
           <div class="cxh-bar"><i id="cxh-bar"></i></div>
           <span id="cxh-ptext">0 / 0</span>
         </div>
-        <div class="cxh-tip">只填不交卷。Key 仅保存在本机脚本存储。</div>
+        <div class="cxh-tip">只填不交卷。Key 仅保存在本机脚本存储。<br>
+          <a href="https://github.com/huanweide/rui-course-assistant" target="_blank" rel="noopener">GitHub</a>
+          ·
+          <a href="https://github.com/huanweide/rui-course-assistant#使用须知" target="_blank" rel="noopener">使用须知</a>
+        </div>
       </div>
     `;
 
@@ -812,7 +816,8 @@
   .cxh-title{font-weight:600;font-size:13px;letter-spacing:.4px;color:#fff}
   .cxh-fold{cursor:pointer;color:rgba(255,255,255,.72);padding:0 4px;font-size:12px}
   .cxh-fold:hover{color:#fff}
-  .cxh-body{padding:10px 12px 12px}
+  .cxh-body{padding:10px 12px 12px;animation:cxh-pop .16s ease-out}
+  @keyframes cxh-pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 
   /* 分段页签：胶囊容器 + 选中白底品牌字（与智慧树 tags 语义一致） */
   .cxh-tabs{display:flex;gap:4px;background:var(--cxh-soft2);border-radius:8px;padding:3px;margin-bottom:9px}
@@ -879,6 +884,8 @@
     background:linear-gradient(90deg,var(--cxh-brand-b),var(--cxh-brand-d))}
   #cxh-ptext{font-size:11px;color:var(--cxh-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
   .cxh-tip{margin-top:8px;font-size:11px;color:var(--cxh-muted);line-height:1.4}
+  .cxh-tip a{color:var(--cxh-brand-d);text-decoration:none}
+  .cxh-tip a:hover{text-decoration:underline}
   `;
 
   /* ============================ 启动 ============================ */

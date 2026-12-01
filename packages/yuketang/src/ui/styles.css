@@ -73,6 +73,11 @@
   display: block; 
   /* 动态提升z-index */
   z-index: calc(var(--ykt-z) + 10);
+  animation: ykt-pop .18s cubic-bezier(.2,.8,.3,1);
+}
+@keyframes ykt-pop{
+  from{ opacity: 0; transform: translateY(8px) scale(.985); }
+  to{ opacity: 1; transform: none; }
 }
 
 /* 面板头部：深色底 + 2px 品牌渐变线，与智慧树 / 学习通同一套标题栏 */

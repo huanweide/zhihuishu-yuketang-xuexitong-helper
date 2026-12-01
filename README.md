@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Tampermonkey](https://img.shields.io/badge/Tampermonkey-userscript-orange)](https://www.tampermonkey.net/)
 [![Platforms](https://img.shields.io/badge/platforms-3-blue)](#平台能力)
-[![Version](https://img.shields.io/badge/version-1.0.5-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.6-blue)](CHANGELOG.md)
 [![Verify](https://img.shields.io/badge/verify-89%20checks%20passing-brightgreen)](scripts/verify.js)
 
 ---
@@ -192,6 +192,20 @@ cd packages/zhihuishu && node test/run.js # 智慧树 762 项单测
 
 ---
 
+## 给 Agent 的技能包
+
+`skills/` 下是三份平台操作知识：页面怎么认、元素怎么找、操作按什么顺序、哪里不能碰。
+
+| 技能 | 内容 |
+|---|---|
+| [智慧树](skills/platform-zhihuishu/SKILL.md) | 视频接管、弹题处理、无点击切节路径 |
+| [学习通](skills/platform-chaoxing/SKILL.md) | `#video,#audio` 识别、`PCount.next` 切节、填涂节奏 |
+| [雨课堂](skills/platform-yuketang/SKILL.md) | Vue 实例倍速、任务点切节、WebSocket 实时题 |
+
+**没有做「操控电脑的 MCP」**，原因写在 [skills/README.md](skills/README.md)：误点提交不可撤销、账号风险不可控，而且和页面内脚本能力重复。技能包只提供知识，执行由人或用户明确授权的工具完成。
+
+脚本负责「一直在」，Agent 负责「想清楚」——这是两者的分工。
+
 ## 检测边界（必须说清楚）
 
 **不存在"完全不被发现"的前端脚本。**
@@ -222,10 +236,15 @@ rui-course-assistant/
 │   ├── zhihuishu/             22 个模块，看课 + 弹题 + 作业
 │   ├── chaoxing/              看课 + 考试答题 + 检测文档
 │   └── yuketang/              WebSocket 拦截 + 实时题 + 看课
+├── skills/                    给 Agent 的三平台操作技能包
+│   ├── platform-zhihuishu/SKILL.md
+│   ├── platform-chaoxing/SKILL.md
+│   └── platform-yuketang/SKILL.md
 ├── scripts/
 │   ├── detect.js              按 URL 识别平台与风险
 │   ├── build-all.js           一键构建三平台（自动合并单文件）
 │   ├── build-unified.js       三平台产物 → 单文件
+│   ├── check-wiring.js        面板接线检查（按钮绑定 / 反馈）
 │   └── verify.js              产物验收（完成判别标准）
 ├── platforms.json             平台注册表
 ├── SKILL.md                   Agent 技能入口

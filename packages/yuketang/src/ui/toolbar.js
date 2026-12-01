@@ -2,6 +2,56 @@
 import { ui } from './ui-api.js';
 import { yktWatch } from '../watch/ykt-watch.js';
 
+/**
+ * 工具条拖动：按住空白处拖走，松手记住位置。
+ * 点按钮时不触发拖动，避免拖动误触。
+ */
+function enableDrag(bar) {
+  let dragging = false;
+  let moved = false;
+  let sx = 0, sy = 0, ox = 0, oy = 0;
+
+  try {
+    const saved = JSON.parse(localStorage.getItem('ykt_toolbar_pos') || 'null');
+    if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
+      bar.style.left = saved.x + 'px';
+      bar.style.top = saved.y + 'px';
+      bar.style.bottom = 'auto';
+    }
+  } catch (e) { /* 忽略 */ }
+
+  bar.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    if (e.target && e.target.classList && e.target.classList.contains('btn')) return;
+    dragging = true;
+    moved = false;
+    const r = bar.getBoundingClientRect();
+    sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top;
+    e.preventDefault();
+  });
+
+  document.addEventListener('mousemove', (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+    bar.style.left = Math.max(0, Math.min(window.innerWidth - bar.offsetWidth, ox + dx)) + 'px';
+    bar.style.top = Math.max(0, Math.min(window.innerHeight - bar.offsetHeight, oy + dy)) + 'px';
+    bar.style.bottom = 'auto';
+  });
+
+  document.addEventListener('mouseup', () => {
+    if (!dragging) return;
+    dragging = false;
+    if (!moved) return;
+    try {
+      localStorage.setItem('ykt_toolbar_pos', JSON.stringify({
+        x: parseInt(bar.style.left, 10) || 0,
+        y: parseInt(bar.style.top, 10) || 0,
+      }));
+    } catch (e) { /* 忽略 */ }
+  });
+}
+
 export function installToolbar() {
   // 仅创建容器与按钮；具体面板之后用 HTML/Vue 接入
   const bar = document.createElement('div');
@@ -19,6 +69,7 @@ export function installToolbar() {
     <span id="ykt-btn-help" class="btn" title="使用教程">❓</span>
   `;
   document.body.appendChild(bar);
+  enableDrag(bar);
 
   // 初始激活态
   if (ui.config.notifyProblems) bar.querySelector('#ykt-btn-bell')?.classList.add('active');
