@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Rui · 瑞的网课助手（三平台合一）
 // @namespace    https://github.com/huanweide/rui-course-assistant
-// @version      1.0.2
+// @version      1.0.3
 // @description  一个文件覆盖智慧树 / 学习通 / 雨课堂：自动看课、课中弹题、作业与考试答题。按域名自动识别，装一次即可。
 // @author       huanweide
 // @license      MIT

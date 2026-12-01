@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Tampermonkey](https://img.shields.io/badge/Tampermonkey-userscript-orange)](https://www.tampermonkey.net/)
 [![Platforms](https://img.shields.io/badge/platforms-3-blue)](#平台能力)
-[![Version](https://img.shields.io/badge/version-1.0.2-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.3-blue)](CHANGELOG.md)
 [![Verify](https://img.shields.io/badge/verify-89%20checks%20passing-brightgreen)](scripts/verify.js)
 
 ---
@@ -171,6 +171,14 @@ node scripts/verify.js
 | 能力声明 | `SKILL.md` 的能力矩阵必须覆盖三个平台 |
 | 单文件包 | 三平台关键实现都在、域名门控完整、`@run-at document-start`、`@match` 覆盖三家 |
 
+另有一条独立的接线检查，专治「改样式把按钮绑定改断」：
+
+```bash
+node scripts/check-wiring.js
+```
+
+它比对面板里的元素与代码里的引用，确认三件事：引用的 id 真的存在、13 个关键控件都绑了事件、看课/答题/保存都有状态反馈。当前 18 项全过。
+
 配套的每平台门禁：
 
 ```bash
@@ -231,6 +239,7 @@ node scripts/detect.js --list          # 看能力矩阵
 node scripts/build-all.js              # 构建全部
 node scripts/build-all.js zhihuishu    # 只构建一个
 node scripts/verify.js                 # 验收产物
+node scripts/check-wiring.js           # 面板接线检查（按钮绑定 / 反馈）
 ```
 
 各平台包内可独立构建（智慧树 `node build.js`，雨课堂 `npm install && npm run build`）。

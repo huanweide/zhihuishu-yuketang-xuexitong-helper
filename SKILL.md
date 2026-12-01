@@ -148,11 +148,14 @@ node scripts/build-unified.js   # 只重新合并单文件（分平台产物已�
 ### 3. 验收（完成判别标准）
 
 ```bash
-node scripts/verify.js           # 65 项检查，必须项 0 失败才算完成
+node scripts/verify.js           # 89 项检查，必须项 0 失败才算完成
 node scripts/verify.js --json    # 机器可读
+node scripts/check-wiring.js     # 18 项接线检查（按钮绑定 / 操作反馈）
 ```
 
 判定：必须项失败数 = 0 即通过，非 0 退出码不允许提交。检查覆盖产物完整性、各平台功能契约（`PCount.next`、`#video,#audio`、`xtplayer`、`playTopic-dialog` 等）、安全基线（无硬编码密钥 / eval / 明文 http）与能力声明一致性。
+
+接线检查单独回答「点击有没有效果」：引用的面板 id 是否都存在、关键控件是否都绑了事件、看课/答题/保存是否有状态反馈。
 
 ### 4. 配 API（可选）
 
