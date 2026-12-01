@@ -4,44 +4,58 @@
 
 :root{
   --ykt-z: 10000000;
-  --ykt-border: #ddd;
-  --ykt-border-strong: #ccc;
+  --ykt-border: #EDEBE4;
+  --ykt-border-strong: #dfe2e6;
   --ykt-bg: #fff;
-  --ykt-fg: #222;
-  --ykt-muted: #607190;
-  --ykt-accent: #1d63df;
-  --ykt-hover: #1e3050;
+  --ykt-fg: #2C2C2A;
+  --ykt-muted: #888780;
+  /* 主色改为品牌暖橙：与智慧树 / 学习通同一套语言，不再各用各的蓝 */
+  --ykt-accent: #FF8A3D;
+  --ykt-hover: #B84D0F;
+  --ykt-soft: #FFF4E8;
+  --ykt-brand-a: #FFD56B;
+  --ykt-brand-b: #FF8A3D;
+  --ykt-brand-d: #FF5277;
   --ykt-shadow: 0 10px 30px rgba(0,0,0,.18);
 }
 
-/* ===== 工具栏 ===== */
+/* ===== 工具栏：悬浮胶囊（参考 OCS 的可拖拽小窗，去掉方框感）===== */
 #ykt-helper-toolbar{
   position: fixed; z-index: calc(var(--ykt-z) + 1);
   left: 15px; bottom: 15px;
-  /* 移除固定宽度，让内容自适应 */
-  height: 36px; padding: 5px;
-  display: flex; gap: 6px; align-items: center;
-  background: var(--ykt-bg);
-  border: 1px solid var(--ykt-border-strong);
-  border-radius: 4px;
-  box-shadow: 0 1px 4px 3px rgba(0,0,0,.1);
+  height: 38px; padding: 4px 8px;
+  display: flex; gap: 2px; align-items: center;
+  background: rgba(255,255,255,.96);
+  border: 1px solid rgba(0,0,0,.08);
+  border-radius: 999px;
+  box-shadow: 0 6px 20px rgba(0,0,0,.14);
+  backdrop-filter: blur(6px);
 }
 
 #ykt-helper-toolbar .btn{
   display: inline-flex; align-items: center; justify-content: center;
-  width: 26px; height: 26px; padding: 0; cursor: pointer;
-  font-size: 16px; line-height: 1; user-select: none;
+  width: 30px; height: 30px; padding: 0; cursor: pointer;
+  border-radius: 999px;
+  font-size: 15px; line-height: 1; user-select: none;
   color: var(--ykt-muted);
+  transition: background .12s, color .12s, transform .12s;
 }
-#ykt-helper-toolbar .btn:hover{ color: var(--ykt-hover); }
-#ykt-helper-toolbar .btn.active{ color: var(--ykt-accent); }
+#ykt-helper-toolbar .btn:hover{ background: var(--ykt-soft); color: var(--ykt-hover); transform: translateY(-1px); }
+#ykt-helper-toolbar .btn.active{
+  background: linear-gradient(135deg, var(--ykt-brand-b), var(--ykt-brand-d));
+  color: #fff;
+}
+#ykt-helper-toolbar .sep{
+  width: 1px; height: 16px; margin: 0 3px;
+  background: rgba(0,0,0,.1);
+}
 
 /* ===== 面板通用样式 ===== */
 .ykt-panel{
   position: fixed; right: 20px; bottom: 60px;
   width: 560px; max-height: 72vh; overflow: auto;
   background: var(--ykt-bg); color: var(--ykt-fg);
-  border: 1px solid var(--ykt-border-strong); border-radius: 8px;
+  border: 1px solid var(--ykt-border); border-radius: 12px;
   box-shadow: var(--ykt-shadow);
   display: none; 
   /* 提高z-index，确保后打开的面板在最上层 */
@@ -53,14 +67,21 @@
   z-index: calc(var(--ykt-z) + 10);
 }
 
+/* 面板头部：深色底 + 2px 品牌渐变线，与智慧树 / 学习通同一套标题栏 */
 .panel-header{
+  position: relative;
   display: flex; align-items: center; justify-content: space-between;
-  gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--ykt-border);
+  gap: 12px; padding: 11px 14px; border-bottom: 0;
+  background: linear-gradient(135deg, #2C2C2A, #444441);
 }
-.panel-header h3{ margin: 0; font-size: 16px; font-weight: 600; }
+.panel-header::after{
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+  background: linear-gradient(90deg, var(--ykt-brand-a), var(--ykt-brand-b) 45%, var(--ykt-brand-d));
+}
+.panel-header h3{ margin: 0; font-size: 14px; font-weight: 600; letter-spacing: .4px; color: #fff; }
 .panel-body{ padding: 10px 12px; }
-.close-btn{ cursor: pointer; color: var(--ykt-muted); }
-.close-btn:hover{ color: var(--ykt-hover); }
+.close-btn{ cursor: pointer; color: rgba(255,255,255,.72); }
+.close-btn:hover{ color: #fff; }
 
 /* ===== 设置面板 (#ykt-settings-panel) ===== */
 #ykt-settings-panel .settings-content{ display: flex; flex-direction: column; gap: 14px; }
@@ -79,7 +100,7 @@
   height: 30px; padding: 0 12px; border-radius: 6px;
   border: 1px solid var(--ykt-border-strong); background: #f7f8fa; cursor: pointer;
 }
-#ykt-settings-panel button:hover{ background: #eef3ff; border-color: var(--ykt-accent); }
+#ykt-settings-panel button:hover{ background: #FFF4E8; border-color: var(--ykt-accent); }
 
 /* 自定义复选框（与手写脚本一致的视觉语义） */
 #ykt-settings-panel .checkbox-label{ position: relative; padding-left: 26px; cursor: pointer; user-select: none; }
@@ -110,7 +131,7 @@
   height: 30px; padding: 0 12px; border-radius: 6px;
   border: 1px solid var(--ykt-border-strong); background: #f7f8fa; cursor: pointer;
 }
-#ykt-ai-answer-panel .ai-actions button:hover{ background: #eef3ff; border-color: var(--ykt-accent); }
+#ykt-ai-answer-panel .ai-actions button:hover{ background: #FFF4E8; border-color: var(--ykt-accent); }
 
 /* ===== 课件浏览面板 (#ykt-presentation-panel) ===== */
 #ykt-presentation-panel{ width: 900px; }
@@ -138,7 +159,7 @@
   position: relative; border: 1px solid var(--ykt-border); border-radius: 6px; background: #fafafa;
   min-height: 60px; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 4px; text-align: center;
 }
-#ykt-presentation-panel .slide-thumb:hover{ border-color: var(--ykt-accent); background: #eef3ff; }
+#ykt-presentation-panel .slide-thumb:hover{ border-color: var(--ykt-accent); background: #FFF4E8; }
 #ykt-presentation-panel .slide-thumb img{ max-width: 100%; max-height: 120px; object-fit: contain; display: block; }
 .ykt-presentation-panel .slide-index {
   position: absolute; top: 4px; left: 4px; z-index: 2;               
@@ -240,7 +261,7 @@
 #ykt-problem-list .problem-actions button{
   height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--ykt-border-strong); background: #f7f8fa; cursor: pointer;
 }
-#ykt-problem-list .problem-actions button:hover{ background: #eef3ff; border-color: var(--ykt-accent); }
+#ykt-problem-list .problem-actions button:hover{ background: #FFF4E8; border-color: var(--ykt-accent); }
 #ykt-problem-list .problem-done{ color: #0a7a2f; font-weight: 600; }
 
 /* ===== 活动题目列表（右下角小卡片） ===== */
@@ -267,7 +288,7 @@
 #ykt-active-problems .ap-actions button{
   height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--ykt-border-strong); background: #f7f8fa; cursor: pointer;
 }
-#ykt-active-problems .ap-actions button:hover{ background: #eef3ff; border-color: var(--ykt-accent); }
+#ykt-active-problems .ap-actions button:hover{ background: #FFF4E8; border-color: var(--ykt-accent); }
 
 /* ===== 教程面板 (#ykt-tutorial-panel) ===== */
 #ykt-tutorial-panel .tutorial-content h4{ margin: 8px 0 6px; }
@@ -418,8 +439,8 @@
 
 .ykt-custom-prompt:focus {
   outline: none;
-  border-color: #007bff;
-  box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+  border-color: var(--ykt-brand-b);
+  box-shadow: 0 0 0 3px rgba(255, 138, 61, 0.18);
 }
 
 .ykt-custom-prompt::placeholder {

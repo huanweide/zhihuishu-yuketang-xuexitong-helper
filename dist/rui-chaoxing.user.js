@@ -793,41 +793,67 @@
   /* ============================ 样式 ============================ */
 
   const CSS = `
+  /* 设计 token：与智慧树面板同一套品牌语言（暖橙渐变 + 深色头部 + 中性暖灰） */
   :host{display:block;font:13px/1.55 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
-    color:#1f2329;user-select:none}
+    color:#2C2C2A;user-select:none;
+    --cxh-brand-a:#FFD56B;--cxh-brand-b:#FF8A3D;--cxh-brand-d:#FF5277;
+    --cxh-ink:#2C2C2A;--cxh-muted:#888780;--cxh-line:#EDEBE4;--cxh-soft:#F7F6F2;--cxh-soft2:#F1EFE8}
   .wrap{background:#fff}
-  .cxh-head{display:flex;justify-content:space-between;align-items:center;
-    padding:9px 12px;background:#f7f8fa;border-bottom:1px solid #eef0f2;cursor:move}
-  .cxh-title{font-weight:600;font-size:13px;letter-spacing:.2px}
-  .cxh-fold{cursor:pointer;color:#8a9099;padding:0 4px;font-size:12px}
+
+  /* 头部：深色底 + 底部 2px 品牌渐变线（学习 OCS 的标题栏分区，颜色用自有品牌） */
+  .cxh-head{display:flex;justify-content:space-between;align-items:center;position:relative;
+    padding:9px 12px;background:linear-gradient(135deg,#2C2C2A,#444441);
+    border-bottom:0;cursor:move}
+  .cxh-head::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;
+    background:linear-gradient(90deg,var(--cxh-brand-a),var(--cxh-brand-b) 45%,var(--cxh-brand-d))}
+  .cxh-title{font-weight:600;font-size:13px;letter-spacing:.4px;color:#fff}
+  .cxh-fold{cursor:pointer;color:rgba(255,255,255,.72);padding:0 4px;font-size:12px}
+  .cxh-fold:hover{color:#fff}
   .cxh-body{padding:10px 12px 12px}
-  .cxh-tabs{display:flex;gap:4px;background:#f1f3f5;border-radius:7px;padding:3px;margin-bottom:9px}
-  .cxh-tabs button{flex:1;border:0;background:transparent;color:#5c636a;
-    font-size:12px;padding:5px 0;border-radius:5px;cursor:pointer;font-weight:500}
-  .cxh-tabs button.on{background:#fff;color:#1f2329;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+
+  /* 分段页签：胶囊容器 + 选中白底品牌字（与智慧树 tags 语义一致） */
+  .cxh-tabs{display:flex;gap:4px;background:var(--cxh-soft2);border-radius:8px;padding:3px;margin-bottom:9px}
+  .cxh-tabs button{flex:1;border:0;background:transparent;color:var(--cxh-muted);
+    font-size:12px;padding:5px 0;border-radius:6px;cursor:pointer;font-weight:500;
+    transition:color .12s,background .12s}
+  .cxh-tabs button:hover{color:var(--cxh-brand-d)}
+  .cxh-tabs button.on{background:#fff;color:var(--cxh-brand-d);font-weight:600;
+    box-shadow:0 1px 3px rgba(0,0,0,.08)}
+
+  /* 输入：边框聚焦换成品牌橙，不再用平台蓝 */
   input[type=text],input[type=password],input:not([type]){
     width:100%;box-sizing:border-box;padding:6px 8px;margin-bottom:6px;font-size:12px;
-    border:1px solid #dfe2e6;border-radius:6px;outline:none;background:#fff;color:#1f2329}
-  input:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+    border:1px solid #dfe2e6;border-radius:6px;outline:none;background:#fff;color:var(--cxh-ink)}
+  input:focus{border-color:var(--cxh-brand-b);box-shadow:0 0 0 3px rgba(255,138,61,.16)}
   #cxh-input{width:100%;height:84px;resize:vertical;box-sizing:border-box;
     border:1px solid #dfe2e6;border-radius:6px;padding:7px 8px;font-size:12px;
     font-family:ui-monospace,Consolas,monospace;outline:none}
-  #cxh-input:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+  #cxh-input:focus{border-color:var(--cxh-brand-b);box-shadow:0 0 0 3px rgba(255,138,61,.16)}
   .cxh-check{display:flex;align-items:center;gap:6px;font-size:12px;color:#5c636a;margin:2px 0 4px}
   .cxh-check input{width:auto;margin:0}
   .cxh-row{display:flex;align-items:center;gap:8px;margin-top:8px}
   .cxh-row label{color:#5c636a;font-size:12px;white-space:nowrap}
   #cxh-delay{width:70px;padding:5px 7px;border:1px solid #dfe2e6;border-radius:5px;outline:none;font-size:12px}
-  #cxh-rate{padding:5px 7px;border:1px solid #dfe2e6;border-radius:5px;outline:none;font-size:12px;background:#fff;color:#1f2329}
-  .cxh-row button{flex:1;padding:7px 0;border:0;border-radius:6px;background:#2563eb;
-    color:#fff;font-size:13px;font-weight:500;cursor:pointer}
-  .cxh-row button:hover{filter:brightness(1.06)}
-  .cxh-row button.cxh-ghost{background:#f1f3f5;color:#4b5563}
+  #cxh-rate{padding:5px 7px;border:1px solid #dfe2e6;border-radius:5px;outline:none;font-size:12px;background:#fff;color:var(--cxh-ink)}
+
+  /* 按钮：主操作走品牌渐变，次操作中性底；统一 30px 高、6px 圆角、可按压反馈 */
+  .cxh-row button{flex:1;height:30px;border:0;border-radius:6px;cursor:pointer;
+    background:linear-gradient(135deg,var(--cxh-brand-b),var(--cxh-brand-d));
+    color:#fff;font-size:13px;font-weight:600;
+    box-shadow:0 2px 8px rgba(255,82,119,.24);
+    transition:filter .12s,box-shadow .12s,transform .12s}
+  .cxh-row button:hover{filter:brightness(1.05);box-shadow:0 3px 12px rgba(255,82,119,.34)}
+  .cxh-row button:active{transform:scale(.98)}
+  .cxh-row button:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none;filter:none}
+  .cxh-row button.cxh-ghost{background:var(--cxh-soft2);color:#5F5E5A;box-shadow:none}
+  .cxh-row button.cxh-ghost:hover{background:var(--cxh-line);filter:none}
+
   .cxh-progress{display:flex;align-items:center;gap:8px;margin-top:10px}
-  .cxh-bar{flex:1;height:6px;background:#eef0f2;border-radius:3px;overflow:hidden}
-  .cxh-bar i{display:block;height:100%;width:0;background:#2563eb;border-radius:3px;transition:width .25s}
-  #cxh-ptext{font-size:11px;color:#8a9099;font-variant-numeric:tabular-nums;white-space:nowrap}
-  .cxh-tip{margin-top:8px;font-size:11px;color:#a0a6ad;line-height:1.4}
+  .cxh-bar{flex:1;height:6px;background:var(--cxh-line);border-radius:3px;overflow:hidden}
+  .cxh-bar i{display:block;height:100%;width:0;border-radius:3px;transition:width .25s;
+    background:linear-gradient(90deg,var(--cxh-brand-b),var(--cxh-brand-d))}
+  #cxh-ptext{font-size:11px;color:var(--cxh-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .cxh-tip{margin-top:8px;font-size:11px;color:var(--cxh-muted);line-height:1.4}
   `;
 
   /* ============================ 启动 ============================ */

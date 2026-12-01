@@ -6,12 +6,15 @@ export function installToolbar() {
   // 仅创建容器与按钮；具体面板之后用 HTML/Vue 接入
   const bar = document.createElement('div');
   bar.id = 'ykt-helper-toolbar';
+  // 按语义分三组：看课 / 答题 / 系统。分隔线让 7 个图标不再糊成一排。
   bar.innerHTML = `
     <span id="ykt-btn-watch" class="btn" title="自动看课">▶</span>
     <span id="ykt-btn-bell" class="btn" title="习题提醒">🔔</span>
     <span id="ykt-btn-pres" class="btn" title="课件浏览">📊</span>
+    <span class="sep"></span>
     <span id="ykt-btn-ai" class="btn" title="AI解答">🤖</span>
     <span id="ykt-btn-auto-answer" class="btn" title="自动作答">✨</span>
+    <span class="sep"></span>
     <span id="ykt-btn-settings" class="btn" title="设置">⚙</span>
     <span id="ykt-btn-help" class="btn" title="使用教程">❓</span>
   `;
