@@ -1,0 +1,91 @@
+# 凭据类：永久禁止入 Git
+.env
+.env.*
+!.env.example
+!.env.template
+
+# 密钥 / 证书
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.der
+*.priv
+id_rsa
+id_ecdsa
+id_ed25519
+.ssh/
+
+# 通用凭据文件
+credentials.json
+credentials.yaml
+service-account*.json
+auth.json
+tokens.json
+token.json
+secrets.json
+secret*.json
+*.secret
+*.token
+*.session
+cookies.json
+*.cookies
+
+# 本项目：智慧树登录态
+bili_auth*.json
+zhs_cookies*.json
+
+# 真实站点测试用的浏览器 profile（含登录 cookie，绝不能入库）
+.chrome-profile/
+.edge-debug-profile/
+*-debug-profile/
+*.profile/
+
+# 参考项目（第三方源码，只读，不入库）
+reference/
+
+# 快照文件（体积大，不进 git；用 tar/bundle 单独存放）
+snapshot/*.tar.gz
+snapshot/*.bundle
+snapshot/*.zip
+
+# 依赖与构建产物
+node_modules/
+dist/*
+# 放行油猴脚本本体，供 @updateURL 自动更新命中（其余构建产物仍忽略）
+!dist/zhihuishu-helper.user.js
+# 实地调试截图：可能含登录态/个人隐私，一律不入仓
+live-shots/
+build/
+*.log
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+package-lock.json
+
+# 开发过程中的临时文件
+.install-tmp.txt
+.verify-*.js
+.*-tmp.*
+.tmp/
+
+# 临时构建输出日志（验证脚本产物，不入库）
+build-out.txt
+*-out.txt
+
+# 调试截图：含登录态，禁止入库
+live-shots/
+
+# 实地诊断 / 数据抓取调试产物（含登录态、个人隐私，严禁入库）
+.playwright-cli/
+tools/auto-watch/
+tools/start-zhs*.cmd
+tools/zhs-audit*
+tools/zhs-data*
+tools/_zhs_data*
+
+# 诊断命令的运行时输出快照（含页面数据，与 zhs-data.last.json 同等对待）
+tools/*.last.json

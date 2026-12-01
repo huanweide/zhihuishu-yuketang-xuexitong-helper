@@ -1,0 +1,137 @@
+{
+  "name": "rui-course-assistant",
+  "displayName": "Rui · 瑞的网课助手",
+  "version": "0.2.0",
+  "updated": "2026-12-01",
+  "platforms": [
+    {
+      "id": "zhihuishu",
+      "name": "智慧树 / 知到",
+      "hosts": ["zhihuishu.com", "zhihuishu.cn", "polymas.com"],
+      "source": "packages/zhihuishu",
+      "userscript": "dist/rui-zhihuishu.user.js",
+      "build": { "cmd": "node build.js", "cwd": "source" },
+      "capabilities": {
+        "watch": {
+          "status": "full",
+          "note": "自动播放、静音、倍速（硬上限 1.5）、断点续播、卡死唤醒"
+        },
+        "nextLesson": {
+          "status": "limited",
+          "note": "只能走无点击路径：SPA 内部方法 / URL 深链 / 平台原生「下一节」按钮。"
+        },
+        "popQuiz": {
+          "status": "full",
+          "note": "课中弹题自动识别并作答，支持题库 + LLM + 离线启发式三通道"
+        },
+        "exam": {
+          "status": "limited",
+          "note": "作业/考试页守株待兔：用户点进去才作答，不跳转、不点列表、默认不自动交卷"
+        }
+      },
+      "risks": [
+        {
+          "level": "critical",
+          "what": "合成点击目录/下一节",
+          "evidence": "用户真机实证（CHANGELOG round-35）：isTrusted=false 的 MouseEvent 被判脚本并踢出"
+        },
+        {
+          "level": "critical",
+          "what": "seek 拖动进度",
+          "evidence": "用户真机实证：任何 seek 触发腾讯 Turing 滑块，脚本无法自动通过"
+        },
+        {
+          "level": "high",
+          "what": "协议刷视频进度",
+          "evidence": "服务端 WatchPoint + 心跳 enc；西安培华学院通知明确「播放时长呈现不正常统计分布」会被查"
+        },
+        {
+          "level": "medium",
+          "what": "弹题选项点击",
+          "evidence": "目前真机可行；但 Issue #4 逆向出前端存在 `e instanceof PointerEvent && !e.isTrusted → notTrustScript()`"
+        }
+      ]
+    },
+    {
+      "id": "chaoxing",
+      "name": "超星学习通",
+      "hosts": ["chaoxing.com"],
+      "source": "packages/chaoxing",
+      "userscript": "dist/rui-chaoxing.user.js",
+      "build": { "cmd": null, "cwd": null },
+      "capabilities": {
+        "watch": {
+          "status": "full",
+          "note": "视频页自动播放 / 静音 / 倍速，播完自动切下一节；递归穿透 iframe 找 video"
+        },
+        "nextLesson": {
+          "status": "full",
+          "note": "调用平台自带 PCount.next()，页面原生函数，不派发任何 DOM 点击事件"
+        },
+        "popQuiz": {
+          "status": "partial",
+          "note": "考试页可读题作答；课中弹题未适配"
+        },
+        "exam": {
+          "status": "full",
+          "note": "本地答案串 / OpenAI 兼容 API 双模式，界面运行在 closed shadow root 内"
+        }
+      },
+      "risks": [
+        {
+          "level": "critical",
+          "what": "event.isTrusted 恒为 false",
+          "evidence": "浏览器层面硬特征，脚本方案无法消除；超星是否有公开证据启用该检查：无"
+        },
+        {
+          "level": "high",
+          "what": "行为统计特征",
+          "evidence": "arXiv 2607.26935：mouse_event_rate + teleport_click_ratio 两特征 100% 召回（限定 Playwright/CDP 路径）"
+        },
+        {
+          "level": "low",
+          "what": "DOM 注入痕迹",
+          "evidence": "v1.3.0 已用 closed shadow root 消除面板与样式节点"
+        }
+      ]
+    },
+    {
+      "id": "yuketang",
+      "name": "雨课堂",
+      "hosts": ["yuketang.cn"],
+      "source": "packages/yuketang",
+      "userscript": "dist/rui-yuketang.user.js",
+      "build": { "cmd": "npm run build", "cwd": "source" },
+      "capabilities": {
+        "watch": {
+          "status": "full",
+          "note": "任务点轮询：播放 / 静音 / 倍速 / 被暂停自动续播 / 播完切下一个未完成 leaf-item"
+        },
+        "nextLesson": {
+          "status": "limited",
+          "note": "按 leaf-item 顺序切下一个未完成任务点；用的是合成点击，检测强度未知，页面出现异常文案会自动停手"
+        },
+        "popQuiz": {
+          "status": "full",
+          "note": "WebSocket 拦截 fetchtimeline / unlockproblem，实时题提示 + AI 解答"
+        },
+        "exam": {
+          "status": "full",
+          "note": "协议层直接 POST /api/v3/lesson/problem/answer 提交，不产生 DOM 点击事件"
+        }
+      },
+      "risks": [
+        {
+          "level": "high",
+          "what": "伪造提交时间戳",
+          "evidence": "tsm/answer.js 用 dt = startTime + offset 伪造答题时间，服务端可校验"
+        },
+        {
+          "level": "medium",
+          "what": "服务端风控",
+          "evidence": "协议层无输入层检测面，但存在 403、验证码等风控"
+        }
+      ]
+    }
+  ]
+}
