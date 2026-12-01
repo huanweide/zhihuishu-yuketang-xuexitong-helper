@@ -28,8 +28,10 @@
 }
 
 #ykt-helper-toolbar .btn{
-  display: inline-block; padding: 4px; cursor: pointer;
-  color: var(--ykt-muted); line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; padding: 0; cursor: pointer;
+  font-size: 16px; line-height: 1; user-select: none;
+  color: var(--ykt-muted);
 }
 #ykt-helper-toolbar .btn:hover{ color: var(--ykt-hover); }
 #ykt-helper-toolbar .btn.active{ color: var(--ykt-accent); }
