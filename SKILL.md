@@ -139,7 +139,11 @@ node scripts/build-all.js            # 三平台全量
 node scripts/build-all.js zhihuishu  # 单个
 ```
 
-产物在 `dist/`，直接拖进 Tampermonkey 安装。
+产物在 `dist/`。**推荐只装 `rui-course-assistant.user.js`**——它是三平台合并后的单文件，按域名自动分派；`rui-zhihuishu / rui-chaoxing / rui-yuketang` 是同一份代码的单装切片。
+
+```bash
+node scripts/build-unified.js   # 只重新合并单文件（分平台产物已就绪时）
+```
 
 ### 3. 验收（完成判别标准）
 
@@ -214,9 +218,10 @@ rui-course-assistant/
 │   ├── build-all.js    三平台构建
 │   └── verify.js       产物验收（完成判别标准）
 └── dist/
-    ├── rui-zhihuishu.user.js   Rui · 瑞的网课助手（智慧树）
-    ├── rui-chaoxing.user.js    Rui · 瑞的网课助手（学习通）
-    └── rui-yuketang.user.js    Rui · 瑞的网课助手（雨课堂）
+    ├── rui-course-assistant.user.js   三平台合一（推荐，装这一个）
+    ├── rui-zhihuishu.user.js          智慧树单装切片
+    ├── rui-chaoxing.user.js           学习通单装切片
+    └── rui-yuketang.user.js           雨课堂单装切片
 ```
 
 源项目位置在 `platforms.json` 的 `source` 字段。改平台实现去那里改，本仓库只做编排。

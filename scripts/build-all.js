@@ -114,6 +114,15 @@ function main() {
 
   const results = targets.map((p) => ({ id: p.id, ok: buildOne(p) }));
 
+  // 全量构建后自动合并出单文件版；只构建单个平台时不重做
+  if (!only.length) {
+    console.log('\n=== 统一包 ===');
+    const r = spawnSync(process.execPath, [path.join(__dirname, 'build-unified.js')], {
+      stdio: 'inherit',
+    });
+    results.push({ id: 'unified', ok: r.status === 0 });
+  }
+
   console.log('\n=== 汇总 ===');
   for (const r of results) console.log(`${r.ok ? '✓' : '✗'} ${r.id}`);
   return results.every((r) => r.ok) ? 0 : 1;

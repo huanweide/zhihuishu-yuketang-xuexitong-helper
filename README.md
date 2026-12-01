@@ -1,13 +1,13 @@
 # Rui · 瑞的网课助手
 
-> 一个系统，三个平台。自动看课、课中弹题、作业与考试答题。
-> 只用前端能做的那部分，不碰登录、不碰验证码、不碰正式考试。
+> 一个系统，三个平台，**一个文件**。装一次，打开谁家的课就自动认谁家。
+> 自动看课、课中弹题、作业与考试答题。只用前端能做的那部分，不碰登录、不碰验证码、不碰正式考试。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Tampermonkey](https://img.shields.io/badge/Tampermonkey-userscript-orange)](https://www.tampermonkey.net/)
 [![Platforms](https://img.shields.io/badge/platforms-3-blue)](#平台能力)
-[![Version](https://img.shields.io/badge/version-0.5.1-blue)](CHANGELOG.md)
-[![Verify](https://img.shields.io/badge/verify-65%20checks%20passing-brightgreen)](scripts/verify.js)
+[![Version](https://img.shields.io/badge/version-1.0.0-blue)](CHANGELOG.md)
+[![Verify](https://img.shields.io/badge/verify-81%20checks%20passing-brightgreen)](scripts/verify.js)
 
 ---
 
@@ -54,17 +54,20 @@
 
 [Chrome](https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo) · [Edge](https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd) · [Firefox](https://addons.mozilla.org/firefox/addon/tampermonkey/)
 
-### 2. 按平台装对应脚本
+### 2. 装脚本（一个文件就够）
 
-| 平台 | 一键安装（jsDelivr） |
+| 方式 | 下载 |
 |---|---|
-| 智慧树 / 知到 | [rui-zhihuishu.user.js](https://cdn.jsdelivr.net/gh/huanweide/rui-course-assistant@main/dist/rui-zhihuishu.user.js) |
-| 学习通 / 超星 | [rui-chaoxing.user.js](https://cdn.jsdelivr.net/gh/huanweide/rui-course-assistant@main/dist/rui-chaoxing.user.js) |
-| 雨课堂 | [rui-yuketang.user.js](https://cdn.jsdelivr.net/gh/huanweide/rui-course-assistant@main/dist/rui-yuketang.user.js) |
+| **推荐：三平台合一，装这一个** | [rui-course-assistant.user.js](https://cdn.jsdelivr.net/gh/huanweide/rui-course-assistant@main/dist/rui-course-assistant.user.js) |
+| 只要智慧树 / 知到 | [rui-zhihuishu.user.js](https://cdn.jsdelivr.net/gh/huanweide/rui-course-assistant@main/dist/rui-zhihuishu.user.js) |
+| 只要学习通 / 超星 | [rui-chaoxing.user.js](https://cdn.jsdelivr.net/gh/huanweide/rui-course-assistant@main/dist/rui-chaoxing.user.js) |
+| 只要雨课堂 | [rui-yuketang.user.js](https://cdn.jsdelivr.net/gh/huanweide/rui-course-assistant@main/dist/rui-yuketang.user.js) |
 
 点链接 → Tampermonkey 弹出安装页 → 点「安装」。
 
-> 打不开就用 [Releases](https://github.com/huanweide/rui-course-assistant/releases) 下载同名文件，直接拖进浏览器。三个脚本按域名自动识别，互不干扰，装哪个都行。
+统一包是**同一个本体**，按域名分派：打开智慧树的课只跑智慧树那段，学习通 / 雨课堂的代码根本不会执行。三个分平台文件只是同一份代码的单装切片，装过统一包就不用再装它们。
+
+> 打不开就用 [Releases](https://github.com/huanweide/rui-course-assistant/releases) 下载同名文件，直接拖进浏览器。
 
 ### 3. 打开网课页面
 
@@ -158,7 +161,7 @@ node scripts/verify.js
 
 **判定规则：`必须项` 失败为 0 = 本轮迭代完成。** 有 `必须项` 失败就返回非 0，不允许提交。
 
-检查分四类，共 65 项：
+检查分五类，共 81 项：
 
 | 类别 | 检查什么 |
 |---|---|
@@ -166,6 +169,7 @@ node scripts/verify.js
 | 功能契约 | 每个平台的关键实现必须在产物里：`PCount.next`、`_preChapterId`、`#video,#audio`、`xtplayer`、`leaf-item`、`fetchtimeline`、`/api/v3/lesson/problem/answer`、`playTopic-dialog`、`SelfGuard` 等 |
 | 安全基线 | 无硬编码 API Key / 私钥 / GitHub Token、无 `eval` / `new Function`、无明文 http 外链 |
 | 能力声明 | `SKILL.md` 的能力矩阵必须覆盖三个平台 |
+| 单文件包 | 三平台关键实现都在、域名门控完整、`@run-at document-start`、`@match` 覆盖三家 |
 
 配套的每平台门禁：
 
@@ -202,6 +206,7 @@ cd packages/zhihuishu && node test/run.js # 智慧树 762 项单测
 ```
 rui-course-assistant/
 ├── dist/                      构建产物（下载用）
+│   ├── rui-course-assistant.user.js   单文件版（推荐装这个）
 │   ├── rui-zhihuishu.user.js
 │   ├── rui-chaoxing.user.js
 │   └── rui-yuketang.user.js
@@ -211,7 +216,8 @@ rui-course-assistant/
 │   └── yuketang/              WebSocket 拦截 + 实时题 + 看课
 ├── scripts/
 │   ├── detect.js              按 URL 识别平台与风险
-│   ├── build-all.js           一键构建三平台
+│   ├── build-all.js           一键构建三平台（自动合并单文件）
+│   ├── build-unified.js       三平台产物 → 单文件
 │   └── verify.js              产物验收（完成判别标准）
 ├── platforms.json             平台注册表
 ├── SKILL.md                   Agent 技能入口

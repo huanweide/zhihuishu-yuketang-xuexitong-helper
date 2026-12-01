@@ -211,6 +211,42 @@ function main() {
     add(p.id, 'info', '能力矩阵已声明', caps.includes(p.id) || caps.includes(p.name), p.name);
   }
 
+  // ---------- E. 单文件统一包 ----------
+  const uni = registry.unified || {};
+  const uniText = read(path.join(ROOT, uni.userscript || 'dist/rui-course-assistant.user.js'));
+  if (!uniText) {
+    add('unified', 'must', '单文件产物存在', false, '先跑 node scripts/build-unified.js');
+  } else {
+    add('unified', 'must', '单文件产物存在', true, Math.round(Buffer.byteLength(uniText, 'utf8') / 1024) + ' KB');
+    const h = headerOf(uniText);
+    add('unified', 'must', '@run-at document-start', /@run-at\s+document-start/.test(h), '雨课堂需提前拦截网络层');
+    const uniMatches = h.split('\n').filter((l) => /@match/.test(l)).join('\n');
+    for (const d of ['zhihuishu.com', 'chaoxing.com', 'yuketang.cn']) {
+      add('unified', 'must', '覆盖域名 ' + d, uniMatches.includes(d), '');
+    }
+    const marks = [
+      ['PCount.next', '学习通零点击切节'],
+      ['_preChapterId', '学习通章节回写'],
+      ['SelfGuard', '智慧树自检熔断'],
+      ['playTopic-dialog', '智慧树课中弹题'],
+      ['xtplayer', '雨课堂播放器实例'],
+      ['fetchtimeline', '雨课堂实时题拦截'],
+    ];
+    for (const [needle, why] of marks) {
+      const hit = uniText.includes(needle);
+      add('unified', 'must', '含' + why, hit, hit ? '' : '未找到 ' + needle);
+    }
+    const gated =
+      uniText.includes("isPlatform('zhihuishu.com')") &&
+      uniText.includes("isPlatform('chaoxing.com')") &&
+      uniText.includes("isPlatform('yuketang.cn')");
+    add('unified', 'must', '三平台域名门控', gated, gated ? '' : '缺少分派条件时会在错误页面执行代码');
+    for (const [re, why] of SAFETY) {
+      const hit = re.test(uniText);
+      add('unified', 'must', '安全：无' + why, !hit, hit ? '命中 ' + String(re) : '');
+    }
+  }
+
   // ---------- 汇总 ----------
   const mustFail = results.filter((r) => r.level === 'must' && !r.ok);
   const shouldFail = results.filter((r) => r.level === 'should' && !r.ok);
