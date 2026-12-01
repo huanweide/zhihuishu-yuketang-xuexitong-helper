@@ -1,7 +1,7 @@
 {
   "name": "rui-course-assistant",
   "displayName": "Rui · 瑞的网课助手",
-  "version": "0.2.0",
+  "version": "0.5.0",
   "updated": "2026-12-01",
   "platforms": [
     {
@@ -62,7 +62,7 @@
       "capabilities": {
         "watch": {
           "status": "full",
-          "note": "视频页自动播放 / 静音 / 倍速，播完自动切下一节；递归穿透 iframe 找 video"
+          "note": "视频页自动播放 / 静音 / 倍速，播完自动切下一节；递归穿透 iframe，媒体识别覆盖 #video / #audio / video / audio（含容器下钻）"
         },
         "nextLesson": {
           "status": "full",
@@ -105,7 +105,7 @@
       "capabilities": {
         "watch": {
           "status": "full",
-          "note": "任务点轮询：播放 / 静音 / 倍速 / 被暂停自动续播 / 播完切下一个未完成 leaf-item"
+          "note": "任务点轮询：播放 / 静音 / 倍速 / 被暂停自动续播 / 播完切下一个未完成 leaf-item；兼容 AI 数字人视频"
         },
         "nextLesson": {
           "status": "limited",

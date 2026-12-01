@@ -16,6 +16,7 @@ description: Rui · 瑞的网课助手。三平台网课自动化合集（智慧
 | 课中弹题 | ✅ 完整 | ⚠️ 仅考试页 | ✅ 完整 |
 | 作业/考试答题 | ✅ 守株待兔 | ✅ 双模式 | ✅ 协议提交 |
 | 自检熔断 | ✅ | — | ✅（看课内置） |
+| 产物验收 | ✅ 65 项 | ✅ | ✅ |
 
 三平台都能自动看课。区别在**跳节方式**：
 
@@ -137,7 +138,16 @@ node scripts/build-all.js zhihuishu  # 单个
 
 产物在 `dist/`，直接拖进 Tampermonkey 安装。
 
-### 3. 配 API（可选）
+### 3. 验收（完成判别标准）
+
+```bash
+node scripts/verify.js           # 65 项检查，必须项 0 失败才算完成
+node scripts/verify.js --json    # 机器可读
+```
+
+判定：必须项失败数 = 0 即通过，非 0 退出码不允许提交。检查覆盖产物完整性、各平台功能契约（`PCount.next`、`#video,#audio`、`xtplayer`、`playTopic-dialog` 等）、安全基线（无硬编码密钥 / eval / 明文 http）与能力声明一致性。
+
+### 4. 配 API（可选）
 
 三个脚本各自独立存储配置（Tampermonkey 按脚本隔离）：
 
@@ -163,7 +173,7 @@ node scripts/build-all.js zhihuishu  # 单个
 ### 学习通 / 超星
 
 - 域名：`chaoxing.com`（覆盖 `mooc1` / `mooc1-1` / `mooc1-2` / `mooc2-ans` 的考试页、作业页，以及 `mycourse` 视频学习页）
-- 看课：面板 →「看课」页签 → 选倍速 → 开始。递归穿透 3 层 iframe 找 video，静音 + 倍速播放，播完调 `PCount.next()` 切下一节
+- 看课：面板 →「看课」页签 → 选倍速 → 开始。递归穿透 3 层 iframe，媒体识别覆盖 `#video` / `#audio` / `video` / `audio`（含容器下钻），静音 + 倍速播放，播完调 `PCount.next()` 切下一节，跳转前回写 `top._preChapterId`
 - 双模式答题：粘贴答案串 / 接 OpenAI 兼容 API
 - 界面在 closed shadow root 内，页面只看到一个随机 id 的空浮层
 - 硬限制：`event.isTrusted` 恒为 false，无法消除；行为统计特征无法消除
@@ -171,7 +181,7 @@ node scripts/build-all.js zhihuishu  # 单个
 ### 雨课堂
 
 - 域名：`yuketang.cn`（`pro` / `changjiang` / `www` 及 `*.yuketang.cn`）
-- 看课：工具条第一个 ▶️ 按钮，默认 1.5× 静音。轮询 `.detail-container video`，播完按 `leaf-item` 顺序切下一个未完成任务
+- 看课：工具条第一个 ▶️ 按钮，默认 1.5× 静音。轮询 `.detail-container video`（兼容 AI 数字人视频），播完按 `leaf-item` 顺序切下一个未完成任务
 - WebSocket 拦截 `fetchtimeline` / `unlockproblem`，实时题出现即可拿到
 - 答题走协议层 `POST /api/v3/lesson/problem/answer`，**不产生 DOM 点击事件**
 - 协议层代价：接口一改就失效；`dt` 时间戳是伪造的，服务端可校验
@@ -198,7 +208,8 @@ rui-course-assistant/
 ├── platforms.json      平台注册表（能力、风险、源项目路径）
 ├── scripts/
 │   ├── detect.js       平台识别
-│   └── build-all.js    三平台构建
+│   ├── build-all.js    三平台构建
+│   └── verify.js       产物验收（完成判别标准）
 └── dist/
     ├── rui-zhihuishu.user.js   Rui · 瑞的网课助手（智慧树）
     ├── rui-chaoxing.user.js    Rui · 瑞的网课助手（学习通）

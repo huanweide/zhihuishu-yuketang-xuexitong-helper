@@ -1,5 +1,17 @@
 # 更新日志
 
+## 0.5.0 (2026-12-01)
+
+以 OCS（ocsjs/ocsjs 5.0）源码为基准做三平台交叉验证，补上差异，并新增可执行的完成判别标准。
+
+- 新增 `scripts/verify.js`：65 项产物验收（产物完整性 / 功能契约 / 安全基线 / 能力声明），必须项失败即返回非 0，作为每轮迭代的完成判别标准
+- 学习通看课：媒体识别从只认 `<video>` 扩展为 `#video,#audio` + 容器下钻，纯音频课程可正常播放
+- 学习通切节：跳转前回写 `top._preChapterId`，与 OCS 一致，确保上一节被结算
+- 雨课堂看课：`getVideo()` 补 `.digital-human-video-element-selector`，AI 数字人课件可接管
+- 智慧树：与 OCS 逐条对照（`#playTopic-dialog` / `.clearfix.video` / `.time_icofinish` / `.speedList` / `.current_play`）确认一致，无改动
+- README 下载链接改为 jsDelivr 直链，Releases 作为兜底
+- 三平台产物重建：智慧树 v0.6.71 / 学习通 v1.4.0 / 雨课堂 v1.22.1
+
 ## 0.4.0 (2026-12-01)
 
 恢复三平台并行，全量同步最新版本。

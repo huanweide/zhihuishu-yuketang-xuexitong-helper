@@ -6,7 +6,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Tampermonkey](https://img.shields.io/badge/Tampermonkey-userscript-orange)](https://www.tampermonkey.net/)
 [![Platforms](https://img.shields.io/badge/platforms-3-blue)](#平台能力)
-[![Version](https://img.shields.io/badge/version-0.4.0-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.5.0-blue)](CHANGELOG.md)
+[![Verify](https://img.shields.io/badge/verify-65%20checks%20passing-brightgreen)](scripts/verify.js)
 
 ---
 
@@ -29,6 +30,24 @@
 
 ---
 
+## 和同类项目怎么对齐的
+
+逻辑不是拍脑袋写的，关键路径逐条对照了 GitHub 上两个成熟项目的源码：
+
+| 平台 | 对照来源 | 对齐结论 |
+|---|---|---|
+| 学习通 | [ocsjs/ocsjs](https://github.com/ocsjs/ocsjs) `cx.ts`（分支 5.0） | `PCount.next(count, chapterId, courseId, clazzId, '')` 参数与顺序一致；跳转前回写 `top._preChapterId`；任务点媒体选择器对齐为 `#video,#audio` |
+| 雨课堂 | 同上 `yuketang.ts` | 任务点选择器 `div.leaf-item` / `.leaf-item-tag` / `[class*=yuanquangou]` 一致；倍速必须走 `.xtplayer.__vue__.player.options.speed` 再 `init()`；补上 AI 数字人视频选择器 |
+| 智慧树 | 同上 `zhs.ts` | 弹题容器 `#playTopic-dialog`、目录 `clearfix.video`、完成标记 `time_icofinish`、倍速面板 `speedList`、当前项 `current_play` 全部一致 |
+
+本轮的修补点（0.5.0）：
+
+- **学习通**：`findVideo()` 从只认 `<video>` 扩展到 `#video,#audio` + 容器下钻，纯音频课程也能看；切节前补 `top._preChapterId`
+- **雨课堂**：`getVideo()` 补 `.digital-human-video-element-selector`，AI 数字人课件也能接管
+- **智慧树**：对照后确认无需改动，只补了证据链
+
+---
+
 ## 安装
 
 ### 1. 装 Tampermonkey
@@ -37,13 +56,15 @@
 
 ### 2. 按平台装对应脚本
 
-| 平台 | 下载 |
+| 平台 | 一键安装（jsDelivr） |
 |---|---|
-| 智慧树 / 知到 | [rui-zhihuishu.user.js](https://raw.githubusercontent.com/huanweide/rui-course-assistant/main/dist/rui-zhihuishu.user.js) |
-| 学习通 / 超星 | [rui-chaoxing.user.js](https://raw.githubusercontent.com/huanweide/rui-course-assistant/main/dist/rui-chaoxing.user.js) |
-| 雨课堂 | [rui-yuketang.user.js](https://raw.githubusercontent.com/huanweide/rui-course-assistant/main/dist/rui-yuketang.user.js) |
+| 智慧树 / 知到 | [rui-zhihuishu.user.js](https://cdn.jsdelivr.net/gh/huanweide/rui-course-assistant@main/dist/rui-zhihuishu.user.js) |
+| 学习通 / 超星 | [rui-chaoxing.user.js](https://cdn.jsdelivr.net/gh/huanweide/rui-course-assistant@main/dist/rui-chaoxing.user.js) |
+| 雨课堂 | [rui-yuketang.user.js](https://cdn.jsdelivr.net/gh/huanweide/rui-course-assistant@main/dist/rui-yuketang.user.js) |
 
 点链接 → Tampermonkey 弹出安装页 → 点「安装」。
+
+> 打不开就用 [Releases](https://github.com/huanweide/rui-course-assistant/releases) 下载同名文件，直接拖进浏览器。三个脚本按域名自动识别，互不干扰，装哪个都行。
 
 ### 3. 打开网课页面
 
@@ -77,7 +98,7 @@
 <details>
 <summary>功能与注意事项</summary>
 
-**自动看课**：面板 →「看课」页签 → 选倍速 → 开始。递归穿透 3 层 iframe 找视频，播完调 `PCount.next()` 切节。
+**自动看课**：面板 →「看课」页签 → 选倍速 → 开始。递归穿透 3 层 iframe，媒体识别覆盖 `<video>`、`<audio>` 与 `#video` / `#audio` 容器，播完调 `PCount.next()` 切节。
 
 **两种答题模式**：
 
@@ -127,6 +148,38 @@ Key 只存在本机脚本存储里，不上传。
 
 ---
 
+## 自我验收（完成判别标准）
+
+这个仓库有三个独立子项目，改动容易「构建成功但实际失效」。所以把「能用」拆成机器可判定的条目，跑一条命令出结论：
+
+```bash
+node scripts/verify.js
+```
+
+**判定规则：`必须项` 失败为 0 = 本轮迭代完成。** 有 `必须项` 失败就返回非 0，不允许提交。
+
+检查分四类，共 65 项：
+
+| 类别 | 检查什么 |
+|---|---|
+| 产物完整性 | 文件存在、UserScript 头、版本号、`@run-at`、`@match` 覆盖各平台域名 |
+| 功能契约 | 每个平台的关键实现必须在产物里：`PCount.next`、`_preChapterId`、`#video,#audio`、`xtplayer`、`leaf-item`、`fetchtimeline`、`/api/v3/lesson/problem/answer`、`playTopic-dialog`、`SelfGuard` 等 |
+| 安全基线 | 无硬编码 API Key / 私钥 / GitHub Token、无 `eval` / `new Function`、无明文 http 外链 |
+| 能力声明 | `SKILL.md` 的能力矩阵必须覆盖三个平台 |
+
+配套的每平台门禁：
+
+```bash
+node scripts/build-all.js                 # 三平台构建
+cd packages/zhihuishu && node test/run.js # 智慧树 762 项单测
+```
+
+**每轮改动的固定闭环**：改代码 → 构建 → `verify.js` → 平台单测 → 提交。任何一环不过就停下来修，不带病提交。
+
+`verify.js` 支持 `--json`（给 CI 消费）和 `--strict`（警告也算失败）。
+
+---
+
 ## 检测边界（必须说清楚）
 
 **不存在"完全不被发现"的前端脚本。**
@@ -158,7 +211,8 @@ rui-course-assistant/
 │   └── yuketang/              WebSocket 拦截 + 实时题 + 看课
 ├── scripts/
 │   ├── detect.js              按 URL 识别平台与风险
-│   └── build-all.js           一键构建三平台
+│   ├── build-all.js           一键构建三平台
+│   └── verify.js              产物验收（完成判别标准）
 ├── platforms.json             平台注册表
 ├── SKILL.md                   Agent 技能入口
 └── README.md
@@ -170,6 +224,7 @@ rui-course-assistant/
 node scripts/detect.js --list          # 看能力矩阵
 node scripts/build-all.js              # 构建全部
 node scripts/build-all.js zhihuishu    # 只构建一个
+node scripts/verify.js                 # 验收产物
 ```
 
 各平台包内可独立构建（智慧树 `node build.js`，雨课堂 `npm install && npm run build`）。
@@ -186,4 +241,3 @@ node scripts/build-all.js zhihuishu    # 只构建一个
 ## 协议
 
 MIT
-

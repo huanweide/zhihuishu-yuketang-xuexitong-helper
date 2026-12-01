@@ -680,12 +680,28 @@
     return out;
   }
 
-  /** 找当前可播放的 video */
+  /**
+   * 找当前可播放的媒体元素。
+   *
+   * 超星任务点不只有 <video>：纯音频课程是 <audio id="audio">，
+   * 部分版本是 <div id="video"> 容器包着真正的 <video>。
+   * OCS（ocsjs/ocsjs 5.0 cx.ts）的任务点选择器就是 `#video,#audio`，
+   * 这里按同样口径先认 id，再落回标签，最后向容器内下钻。
+   */
   function findVideo() {
     for (const d of allDocs(document, 3)) {
-      const vs = Array.from(d.querySelectorAll('video'));
-      for (const v of vs) {
-        if (Number.isFinite(v.duration) && v.duration > 0) return v;
+      let candidates = [];
+      try { candidates = Array.from(d.querySelectorAll('#video, #audio, video, audio')); } catch (e) { continue; }
+      for (const m of candidates) {
+        if (!m) continue;
+        if (m.tagName === 'VIDEO' || m.tagName === 'AUDIO') {
+          if (Number.isFinite(m.duration) && m.duration > 0) return m;
+          continue;
+        }
+        // id 命中的是容器：向内部找真正的媒体元素
+        let inner = null;
+        try { inner = m.querySelector('video, audio'); } catch (e) { /* 忽略 */ }
+        if (inner && Number.isFinite(inner.duration) && inner.duration > 0) return inner;
       }
     }
     return null;
@@ -762,6 +778,9 @@
       const cl = doc.querySelector('#curClazzId');
       const count = doc.querySelectorAll('#prev_tab .prev_ul li');
       if (ch && co && cl && top.PCount && typeof top.PCount.next === 'function') {
+        // OCS 同款：跳转前先把当前章节写回 top，平台据此结算上一节的任务点。
+        // 不写的话部分版本会认为当前章未完成，下次还会落回同一节。
+        try { top._preChapterId = ch.value; } catch (e) { /* 忽略 */ }
         top.PCount.next(String(count.length), ch.value, co.value, cl.value, '');
         setTimeout(() => { watch.endedHandled = false; }, 5000);
         return true;

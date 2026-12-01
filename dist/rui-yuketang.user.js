@@ -4864,7 +4864,10 @@
     console.log("[Rui助手][看课]", ...a);
   }
   function getVideo() {
-    return document.querySelector(".detail-container video");
+    // 普通课件视频 + AI 数字人视频。
+    // OCS（ocsjs/ocsjs 5.0 yuketang.ts）对数字人单独走 ai_watch，
+    // 但两者的媒体元素都是 <video>，统一取第一个可用的即可覆盖。
+    return document.querySelector(".detail-container video, .digital-human-video-element-selector video, video.digital-human-video-element-selector");
   }
   function getJobs() {
     return Array.from(document.querySelectorAll("div.leaf-item"));
