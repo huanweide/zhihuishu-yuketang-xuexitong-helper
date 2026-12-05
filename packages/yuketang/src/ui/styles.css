@@ -342,6 +342,97 @@
 #ykt-tutorial-panel .tutorial-content a{ color: var(--ykt-accent); text-decoration: none; }
 #ykt-tutorial-panel .tutorial-content a:hover{ text-decoration: underline; }
 
+/* 提示卡：浅橙底 + 左竖条，替代一段段加粗文字 */
+.ykt-note{
+  background: #FFF8F1;
+  border-left: 3px solid var(--ykt-brand-b);
+  border-radius: 0 8px 8px 0;
+  padding: 10px 12px;
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #5F5E5A;
+}
+.ykt-note ul{ margin: 0; padding-left: 16px; }
+.ykt-note li{ margin: 2px 0; }
+.ykt-note-warn{
+  background: #FDF2F2;
+  border-left-color: #C0392B;
+  color: #7a2a22;
+}
+
+/* 分组标题：居中 + 两侧虚线，与设置页同一套 */
+.ykt-sec{
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ykt-muted);
+}
+.ykt-sec::before,
+.ykt-sec::after{
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: repeating-linear-gradient(90deg, var(--ykt-border) 0 4px, transparent 4px 8px);
+}
+
+/* 平台标签：细边框胶囊 */
+.ykt-tags{ display: flex; flex-wrap: wrap; gap: 6px; }
+.ykt-tags span{
+  padding: 4px 10px;
+  border: 1px solid var(--ykt-border);
+  border-radius: 999px;
+  background: #FBFBF9;
+  font-size: 11px;
+  color: #5F5E5A;
+}
+
+/* 按钮说明：图标 + 文字两列，比 ul 更整齐 */
+.ykt-guide{ display: flex; flex-direction: column; gap: 2px; }
+.ykt-guide > div{
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 5px 0;
+  font-size: 12px;
+  color: #5F5E5A;
+  border-bottom: 1px dashed rgba(0,0,0,.06);
+}
+.ykt-guide > div:last-child{ border-bottom: 0; }
+.ykt-guide b{
+  flex: 0 0 22px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--ykt-brand-b);
+}
+
+/* 快捷入口：2×2 卡片 */
+.ykt-quick{
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.ykt-quick a{
+  display: block;
+  padding: 9px 10px;
+  border: 1px solid var(--ykt-border);
+  border-radius: 8px;
+  background: #fff;
+  text-align: center;
+  font-size: 12px;
+  color: #2C2C2A;
+  text-decoration: none;
+  transition: border-color .12s, background .12s, color .12s;
+}
+.ykt-quick a:hover{
+  border-color: var(--ykt-brand-b);
+  background: var(--ykt-soft);
+  color: var(--ykt-hover);
+}
+
 /* ===== 小屏适配 ===== */
 @media (max-width: 1200px){
   #ykt-presentation-panel{ width: 760px; }

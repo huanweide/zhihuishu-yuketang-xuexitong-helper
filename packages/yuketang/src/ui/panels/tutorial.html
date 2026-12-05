@@ -1,55 +1,53 @@
 <div id="ykt-tutorial-panel" class="ykt-panel">
   <div class="panel-header">
-    <h3>雨课堂助手使用教程</h3>
+    <h3>Rui · 雨课堂使用教程</h3>
     <span class="close-btn" id="ykt-tutorial-close"><i class="ico">×</i></span>
   </div>
 
   <div class="panel-body">
-    <div class="tutorial-content">
-      <h4>工具版本</h4>
-      <p>1.21.1</p>
-
-      <h4>功能介绍</h4>
-      <p>AI雨课堂助手是一个为雨课堂提供辅助功能的工具，可以帮助你更好地参与课堂互动。</p>
-      <p>项目仓库：<a href="https://github.com/ZaytsevZY/yuketang-helper-auto" target="_blank" rel="noopener">GitHub</a></p>
-      <p>脚本安装：<a href="https://greasyfork.org/zh-CN/scripts/531469-ai%E9%9B%A8%E8%AF%BE%E5%A0%82%E5%8A%A9%E6%89%8B-%E6%A8%A1%E5%9D%97%E5%8C%96%E6%9E%84%E5%BB%BA%E7%89%88" target="_blank" rel="noopener">GreasyFork</a></p>
-
-      <h4>工具栏按钮说明</h4>
+    <div class="ykt-note">
       <ul>
-        <li><i class="ico">🔔</i> <b>习题提醒</b>：切换是否在新习题出现时显示通知提示（蓝色=开启）。</li>
-        <li><i class="ico">📊</i> <b>课件浏览</b>：查看课件与题目页面，提问可见内容。</li>
-        <li><i class="ico">🤖</i> <b>AI 解答</b>：向 AI 询问当前题目并显示建议答案。</li>
-        <li><i class="ico">✨</i> <b>自动作答</b>：切换自动作答（蓝色=开启）。</li>
-        <li><i class="ico">⚙</i> <b>设置</b>：配置 API 密钥与自动作答参数。</li>
-        <li><i class="ico">❓</i> <b>使用教程</b>：显示/隐藏当前教程页面。</li>
+        <li>打开雨课堂课程，进入视频 / 作业页面，脚本会自动运行。</li>
+        <li>⚠️ 不要与同类脚本同时开启，也不要装多个相同脚本。</li>
+        <li>⚠️ 不要最小化浏览器，后台标签会被节流到约 1 次/分钟。</li>
       </ul>
+    </div>
 
-      <h4>自动作答</h4>
+    <div class="ykt-sec">兼容页面</div>
+    <div class="ykt-tags">
+      <span>课程列表</span>
+      <span>课程学习</span>
+      <span>视频学习</span>
+      <span>课堂回顾</span>
+      <span>直播上课</span>
+      <span>讨论区</span>
+    </div>
+
+    <div class="ykt-sec">工具条按钮</div>
+    <div class="ykt-guide">
+      <div><b>▶</b><span>自动看课：1.5× 静音，播完切下一个任务点</span></div>
+      <div><b>🔔</b><span>习题提醒：新题出现时弹窗提示</span></div>
+      <div><b>📊</b><span>课件浏览：查看课件与题目页面</span></div>
+      <div><b>🤖</b><span>AI 解答：针对当前题目询问 AI</span></div>
+      <div><b>✨</b><span>自动作答：开关自动答题</span></div>
+      <div><b>⚙</b><span>设置：API 与作答参数</span></div>
+      <div><b>❓</b><span>教程：当前页面</span></div>
+    </div>
+
+    <div class="ykt-sec">快捷入口</div>
+    <div class="ykt-quick">
+      <a href="https://github.com/huanweide/rui-course-assistant" target="_blank" rel="noopener">GitHub 仓库</a>
+      <a href="https://github.com/huanweide/rui-course-assistant#使用须知" target="_blank" rel="noopener">使用须知</a>
+      <a href="https://github.com/huanweide/rui-course-assistant/releases" target="_blank" rel="noopener">更新日志</a>
+      <a href="https://github.com/huanweide/rui-course-assistant/issues" target="_blank" rel="noopener">问题反馈</a>
+    </div>
+
+    <div class="ykt-sec">注意事项</div>
+    <div class="ykt-note ykt-note-warn">
       <ul>
-        <li>在设置中开启自动作答并配置延迟/随机延迟。</li>
-        <li>需要配置 LLM API 密钥。</li>
-        <li>答案来自 AI，结果仅供参考。</li>
-      </ul>
-
-      <h4>AI 解答</h4>
-      <ol>
-        <li>点击设置（<i class="ico">⚙</i>）填入 API Key。</li>
-        <li>点击 AI 解答（<i class="ico">🤖</i>）后会对“当前题目/最近遇到的题目”询问并解析。</li>
-        <li>工具条可按住空白处拖动，位置会记住；面板点开有展开动画。</li>
-        <li><b>使用须知</b>：不做正式考试、不破解验证码、只填不交卷，风险自担。</li>
-        <li><a href="https://github.com/huanweide/rui-course-assistant" target="_blank" rel="noopener">GitHub 仓库</a> ·
-            <a href="https://github.com/huanweide/rui-course-assistant#使用须知" target="_blank" rel="noopener">完整使用须知</a></li>
-      </ol>
-
-      <h4>注意事项</h4>
-      <p>1) 仅供学习参考，请独立思考；</p>
-      <p>2) 合理使用 API 额度；</p>
-      <p>3) 答案不保证 100% 正确；</p>
-      <p>4) 自动作答有一定风险，谨慎开启。</p>
-
-      <h4>联系方式</h4>
-      <ul>
-        <li>请在<a href="https://github.com/ZaytsevZY/yuketang-helper-auto/issues" target="_blank" rel="noopener">GitHub Issues</a>提出问题</li>
+        <li>不做正式考试，不破解验证码，只填不交卷。</li>
+        <li>AI 答案仅供参考，不保证 100% 正确。</li>
+        <li>合理使用 API 额度；截图、题目数据只在本机处理。</li>
       </ul>
     </div>
   </div>
