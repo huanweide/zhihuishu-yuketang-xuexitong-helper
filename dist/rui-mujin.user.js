@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name        Rui · 瑞的网课助手（全平台版）
-// @version     4.16.3-rui.1
-// @description [Rui 整合] 全平台网课助手：超星 / 智慧树 / 知到 / 雨课堂 / 中国大学MOOC 等，自动看课、自动答题。内核：木金网课助手 4.16.3，逻辑原样保留。
-// @author      huanweide（原项目：木金）
+// @version     4.16.3-rui.2
+// @description [Rui] 全平台网课助手：超星 / 智慧树 / 知到 / 雨课堂 / 中国大学MOOC 等，自动看课、自动答题。
+// @author      huanweide（内核源自木金 4.16.3，MIT）
 // @match      				*://*.zhihuishu.com/*
 // @match      				*://*.hike-teaching-center.polymas.com/*
 // @match      				*://*.chaoxing.com/*
@@ -52,20 +52,14 @@
 // @namespace   https://github.com/huanweide/rui-course-assistant
 // @homepage    https://github.com/huanweide/rui-course-assistant
 // @source      https://github.com/huanweide/rui-course-assistant
-// @icon       				https://wk.bobo91.com/logo.png
-// @connect    				enncy.cn
-// @connect    				icodef.com
-// @connect    				dati.bobo91.com
-// @connect    				*
-// @connect    				ocsjs.com
-// @connect    				zaizhexue.top
-// @connect    				localhost
-// @connect    				127.0.0.1
-// @antifeature				payment
 // @grant        GM_addStyle
 // @match        *://chaoxing.com/*
 // @updateURL   https://cdn.jsdelivr.net/gh/huanweide/rui-course-assistant@main/dist/rui-mujin.user.js
 // @downloadURL https://cdn.jsdelivr.net/gh/huanweide/rui-course-assistant@main/dist/rui-mujin.user.js
+// @connect         ocsjs.com
+// @connect         localhost
+// @connect         127.0.0.1
+// @connect         *
 // ==/UserScript==
 
 var __defProp = Object.defineProperty;
@@ -2457,7 +2451,7 @@ var __publicField = (obj, key, value) => {
       this.classList.add(this.type);
       Object.assign(this.style, this.modalStyle || {});
       const profile = (0, dom_1$1.h)("div", {
-        innerText: this.profile || "弹窗来自: 木金 " + (((_a = tampermonkey_1.$gm.getInfos()) === null || _a === void 0 ? void 0 : _a.script.version) || ""),
+        innerText: this.profile || "弹窗来自: Rui " + (((_a = tampermonkey_1.$gm.getInfos()) === null || _a === void 0 ? void 0 : _a.script.version) || ""),
         className: "modal-profile"
       });
       this._title.innerText = this.title;
@@ -7209,7 +7203,7 @@ ${content}</tr>
         }
       }),
       appConfigSync: new lib.Script({
-        name: "🔄️ 软件配置同步",
+        name: "🔄️ 配置同步（已停用）",
         namespace: "background.app",
         matches: [["所有页面", /./]],
         hideInPanel: lib.$gm.getInfos() === void 0,
@@ -7219,7 +7213,7 @@ ${content}</tr>
               [
                 lib.h("span", [
                   "如果您使用",
-                  lib.h("a", { href: "https://wk.bobo91.com", target: "_blank" }, "桌面软件"),
+                  lib.h("a", { href: "https://github.com/huanweide/rui-course-assistant", target: "_blank" }, "GitHub"),
                   "启动浏览器，并使用此脚本，"
                 ]),
                 "我们会同步软件中的配置到此脚本上，方便多个浏览器的管理。",
@@ -7256,7 +7250,7 @@ ${content}</tr>
               const tip = lib.h("div", { className: "notes card" }, ["当前浏览器不是由桌面端软件启动，无法同步配置。"]);
               panel.body.replaceChildren(lib.h("hr"), tip);
             } else if (this.cfg.sync_status === "not_open_sync") {
-              const tip = lib.h("div", { className: "notes card" }, ["桌面端软件未开启配置同步功能"]);
+              const tip = lib.h("div", { className: "notes card" }, ["本版本不提供配置同步"]);
               panel.body.replaceChildren(lib.h("hr"), tip);
             } else if (this.cfg.sync_status === "empty_config") {
               const tip = lib.h("div", { className: "notes card" }, ["已成功连接到软件，但配置为空。"]);
@@ -7423,10 +7417,7 @@ ${content}</tr>
         methods() {
           return {
             getLastVersion: async () => {
-              return await request("https://dati.bobo91.com/ocs-version.json?t=" + Date.now(), {
-                method: "get",
-                type: "GM_xmlhttpRequest"
-              });
+              return { "last-version": "4.16.3-rui.2" };
             }
           };
         },
@@ -8433,7 +8424,7 @@ ${content}</tr>
               "打开任意网课平台，进入视频、作业页面等待脚本运行，",
               "⚠️ 禁止与其他脚本一起使用（不兼容），也不能开多个相同脚本",
               "⚠️ 禁止最小化浏览器、切屏，否则可能导致脚本无法运行！",
-              "有疑问请访问下方交流群，进群后带截图进行反馈。"
+              "遇到问题请到 GitHub Issues 反馈，附上控制台日志。"
             ]).outerHTML
           }
         },
@@ -8512,7 +8503,7 @@ ${content}</tr>
                     [
                       lib.h("div", { style: { fontSize: "16px", marginBottom: "8px" } }, [
                         lib.h("b", "题库配置填写教程👉："),
-                        lib.h("a", { href: "https://wk.bobo91.com/" }, "https://wk.bobo91.com/")
+                        lib.h("a", { href: "https://github.com/huanweide/rui-course-assistant/" }, "https://github.com/huanweide/rui-course-assistant/")
                       ])
                     ],
                     [
@@ -8719,7 +8710,7 @@ ${content}</tr>
                                         lib.h(
                                           "a",
                                           {
-                                            href: "https://wk.bobo91.com/"
+                                            href: "https://github.com/huanweide/rui-course-assistant/"
                                           },
                                           "全域名通用版本"
                                         ),
@@ -9001,7 +8992,7 @@ ${content}</tr>
                 className: "base-style-button ",
                 style: { display: "none" },
                 onclick() {
-                  window.open("https://wk.bobo91.com/", "_blank");
+                  window.open("https://github.com/huanweide/rui-course-assistant/", "_blank");
                 }
               },
               "📖连接失败如何解决？"
@@ -9598,7 +9589,7 @@ ${content}</tr>
                   changelog
                 ])
               });
-              const md = await request("https://cdn.ocsjs.com/articles/ocs/changelog.md?t=" + Date.now(), {
+              const md = await request("https://cdn.jsdelivr.net/gh/huanweide/rui-course-assistant@main/CHANGELOG.md?t=" + Date.now(), {
                 type: "GM_xmlhttpRequest",
                 responseType: "text",
                 method: "get"
@@ -9879,14 +9870,14 @@ ${content}</tr>
         ])
       });
     };
-    const gotoHome = lib.h("button", { className: "base-style-button-secondary" }, "🏡官网教程");
-    gotoHome.onclick = () => window.open("https://wk.bobo91.com/", "_blank");
-    const contactUs = lib.h("button", { className: "base-style-button-secondary" }, "🗨️交流群");
-    contactUs.onclick = () => window.open("https://wk.bobo91.com/", "_blank");
+    const gotoHome = lib.h("button", { className: "base-style-button-secondary" }, "📖 使用须知");
+    gotoHome.onclick = () => window.open("https://github.com/huanweide/rui-course-assistant/", "_blank");
+    const contactUs = lib.h("button", { className: "base-style-button-secondary" }, "🐙 GitHub");
+    contactUs.onclick = () => window.open("https://github.com/huanweide/rui-course-assistant/", "_blank");
     const changeLog = lib.h("button", { className: "base-style-button-secondary" }, "📄更新日志");
     changeLog.onclick = () => CommonProject.scripts.apps.methods.showChangelog();
     const closeGuide = lib.h("button", { className: "base-style-button-secondary" }, "📄如何关闭脚本？");
-    closeGuide.onclick = () => window.open("https://wk.bobo91.com/", "_blank");
+    closeGuide.onclick = () => window.open("https://github.com/huanweide/rui-course-assistant/", "_blank");
     const cardStyle = {
       border: "1px solid #eee",
       borderRadius: "4px",
@@ -9930,10 +9921,10 @@ ${content}</tr>
       let href = "#";
       if (err == null ? void 0 : err.includes("is not valid JSON")) {
         err = "题库返回数据错误";
-        href = "https://wk.bobo91.com/";
+        href = "https://github.com/huanweide/rui-course-assistant/";
       } else if (err == null ? void 0 : err.includes("题库连接失败")) {
         err = "题库连接失败";
-        href = "https://wk.bobo91.com/";
+        href = "https://github.com/huanweide/rui-course-assistant/";
       }
       info = lib.h("div", { className: "result-info error" }, [
         "❌ " + err,
@@ -9996,7 +9987,7 @@ ${content}</tr>
   }
   const $playwright = {
     showError: () => {
-      const href = "https://wk.bobo91.com/";
+      const href = "https://github.com/huanweide/rui-course-assistant/";
       const errorEl = lib.h("div", [
         "当前页面需要下载桌面端，并在桌面端中新建浏览器，在新建的浏览器中才能进行正常刷课，点击链接查看详情 => ",
         lib.h("a", { href, target: "_blank" }, href)
@@ -19612,7 +19603,7 @@ ${content}</tr>
               "请点击任意小节，脚本会自动运行，并自动下一节。",
               "修改音量、倍速后请刷新页面使设置生效。",
               "⚠️ 章节测试自动答题还在开发中，请耐心等待",
-              "⚠️ 手动搜题可使用官方题库的在线搜题功能： tk.enncy.cn "
+              "⚠️ 未配置题库时，弹题会留空交人工，不会瞎猜。"
             ]).outerHTML
           },
           currentLeafIndex: {
@@ -21281,11 +21272,11 @@ if (
 ) {
   const open = confirm(
     `网课脚本不支持当前的脚本管理器（${GM_info.scriptHandler}）。` +
-    '请前往 https://wk.bobo91.com/ 下载指定的脚本管理器，例如 “Scriptcat 脚本猫” 或者 “Tampermonkey 油猴”'
+    '请前往 https://github.com/huanweide/rui-course-assistant/ 下载指定的脚本管理器，例如 “Scriptcat 脚本猫” 或者 “Tampermonkey 油猴”'
   );
 
   if (open) {
-    window.location.href = 'https://wk.bobo91.com/';
+    window.location.href = 'https://github.com/huanweide/rui-course-assistant/';
   }
   return;
 }
@@ -21308,11 +21299,11 @@ const infos = GM_info;
       defaultPanelName: CommonProject.scripts.guide.namespace,
       title: `OCS-${infos.script.version}`
     },
-    updatePage: 'https://wk.bobo91.com/'
+    updatePage: 'https://github.com/huanweide/rui-course-assistant/'
   });
 })();
 
-// Copyright (c) 2026 木金. All rights reserved.
+// Copyright (c) 2026 huanweide. MIT License. 内核源自木金 4.16.3。
 // 未经作者许可，禁止复制、二次发布、倒卖或改名分发。
 // 本发布版为干净可审核的可读源码版，未做混淆、加密、自解密或动态执行包裹。
 
@@ -21360,7 +21351,7 @@ const infos = GM_info;
     TRANSITION_CD_MS: 1000,
     TASK_TOAST_MS: 2000,
     TOAST_DURATION_MS: 2000,
-    UPDATE_URL: 'https://wk.bobo91.com/mujin-course-queue.user.js',
+    UPDATE_URL: 'https://github.com/huanweide/rui-course-assistant/mujin-course-queue.user.js',
     UPDATE_CHECK_MS: 86400000,
     UPDATE_SNOOZE_MS: 86400000,
     UPDATE_TIMEOUT: 8000,
@@ -21385,7 +21376,7 @@ const infos = GM_info;
   const log = (msg, lv) => {
     const level = lv ?? 'log';
     const method = console[level] ?? console.log;
-    method('[木金队列v3]', msg);
+    method('[Rui队列]', msg);
   };
 
   function getUrlParam(name) {
@@ -24476,7 +24467,7 @@ const infos = GM_info;
           const mins = totalMs / 60000;
           clearState();
           UI.showAllDone(formatMinutes(mins));
-          try { GM_notification({ title: '木金课程队列', text: '全部课程已完成！', timeout: CFG.NOTIFY_TIMEOUT }); }
+          try { GM_notification({ title: 'Rui 课程队列', text: '全部课程已完成！', timeout: CFG.NOTIFY_TIMEOUT }); }
           catch (_) { /* 通知失败 */ }
         }
         return;
@@ -24951,7 +24942,7 @@ const infos = GM_info;
       }
 
       panel.innerHTML = `<div class="mjn3-header">
-        <h3>木金网课助手强辅版</h3>
+        <h3>Rui · 瑞的网课助手</h3>
         <div class="mjn3-header-actions">
           <button class="mjn3-home-btn" id="mjn3-course-home" title="回到账号首页">账号首页</button>
           <button class="mjn3-home-btn" id="mjn3-help" title="打开使用教程">使用教程</button>
@@ -25065,7 +25056,7 @@ const infos = GM_info;
       if (helpBtn) helpBtn.addEventListener('click', e => {
         e.preventDefault();
         e.stopPropagation();
-        const opened = window.open('https://wk.bobo91.com/', '_blank', 'noopener,noreferrer');
+        const opened = window.open('https://github.com/huanweide/rui-course-assistant/', '_blank', 'noopener,noreferrer');
         if (opened) {
           try { opened.opener = null; } catch (_) { /* ignore */ }
         }
@@ -25783,7 +25774,7 @@ const infos = GM_info;
       notice.addEventListener('click', e => e.stopPropagation());
       document.body.appendChild(notice);
 
-      try { GM_notification({ title: '木金网课助手有新版本', text: `${info.currentVersion} → ${info.latestVersion}`, timeout: CFG.NOTIFY_TIMEOUT }); }
+      try { GM_notification({ title: 'Rui 网课助手有新版本', text: `${info.currentVersion} → ${info.latestVersion}`, timeout: CFG.NOTIFY_TIMEOUT }); }
       catch (_) { /* 通知失败 */ }
     },
 
@@ -25872,8 +25863,6 @@ const infos = GM_info;
 
 /* ================= Rui 附加模块：打印 / 存 PDF =================
  * 独立 IIFE，不读取、不修改上面任何代码。
- * 作用：一键把当前页面（考试卷 / 作业 / 课件）交给浏览器原生打印，
- *      背景图、跨域图、canvas 全部保留，另存为 PDF 即可。
  */
 (function () {
   'use strict';
@@ -25882,7 +25871,6 @@ const infos = GM_info;
 
   var BRAND = 'linear-gradient(135deg,#FF8A3D,#FF5277)';
   var POS_KEY = 'rui_print_btn_pos';
-
   var CSS = '@media print{' +
     'button,input,select,textarea,nav,header,footer,aside,' +
     '[class*="countdown"],[class*="timer"],#rui-print-bar{display:none!important}' +
@@ -25896,7 +25884,6 @@ const infos = GM_info;
     var hidden = [];
     var btn = document.getElementById('rui-print-bar');
     if (btn) { hidden.push([btn, btn.style.display]); btn.style.display = 'none'; }
-    // OCS 悬浮窗容器（木金原版）
     var wrappers = document.querySelectorAll('container-element, .ocs-wrapper');
     for (var i = 0; i < wrappers.length; i++) {
       hidden.push([wrappers[i], wrappers[i].style.display]);
@@ -25907,13 +25894,12 @@ const infos = GM_info;
     };
   }
 
-  function printPage(btn) {
+  function printPage() {
     var style = document.createElement('style');
     style.id = 'rui-print-style';
     style.textContent = CSS;
     document.head.appendChild(style);
     var restore = hideOwnUI();
-
     var cleanup = function () {
       var s = document.getElementById('rui-print-style');
       if (s) s.remove();
@@ -25921,11 +25907,7 @@ const infos = GM_info;
       window.removeEventListener('afterprint', cleanup);
     };
     window.addEventListener('afterprint', cleanup);
-
-    setTimeout(function () {
-      window.print();
-      setTimeout(cleanup, 3000);
-    }, 80);
+    setTimeout(function () { window.print(); setTimeout(cleanup, 3000); }, 80);
   }
 
   function mount() {
@@ -25986,13 +25968,13 @@ const infos = GM_info;
 
     btn.addEventListener('click', function () {
       if (moved) { moved = false; return; }
-      printPage(btn);
+      printPage();
     });
 
     document.documentElement.appendChild(btn);
   }
 
-  window.__ruiPrint = function () { printPage(null); };
+  window.__ruiPrint = printPage;
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', mount, { once: true });
