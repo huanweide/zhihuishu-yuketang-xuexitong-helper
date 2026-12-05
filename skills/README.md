@@ -20,7 +20,8 @@
 skills/
 ├── platform-zhihuishu/SKILL.md   智慧树 / 知到
 ├── platform-chaoxing/SKILL.md    超星学习通
-└── platform-yuketang/SKILL.md    雨课堂
+├── platform-yuketang/SKILL.md    雨课堂
+└── exam-export/SKILL.md          考试页取数与导出（禁止截图）
 ```
 
 每份包含：
