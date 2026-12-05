@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Rui · 瑞的网课助手（三平台合一）
 // @namespace    https://github.com/huanweide/rui-course-assistant
-// @version      1.0.14
+// @version      1.0.15
 // @description  一个文件覆盖智慧树 / 学习通 / 雨课堂：自动看课、课中弹题、作业与考试答题。按域名自动识别，装一次即可。
 // @author       huanweide
 // @license      MIT
@@ -18677,6 +18677,8 @@ if (isPlatform('yuketang.cn')) {
     watchToken: 0
   };
   const DETECT_PAT = /检测到异常脚本|请关闭插件|异常脚本|检测到作弊/;
+  // 本次会话已点过的任务点索引：防止某个任务点打不开时被反复点击形成死循环
+    const processedLeaf = new Set;
   function log(...a) {
     console.log("[Rui助手][看课]", ...a);
   }
@@ -18822,7 +18824,15 @@ if (isPlatform('yuketang.cn')) {
           if (token === state.watchToken && !video.ended) video.play().catch(() => {});
         }
       };
+      // 停止或被新会话取代时主动释放，避免 Promise 永远挂着
+            const guard = setInterval(() => {
+        if (!state.running || token !== state.watchToken) {
+          clearInterval(guard);
+          resolve();
+        }
+      }, 1e3);
       video.onended = () => {
+        clearInterval(guard);
         if (token === state.watchToken) resolve();
       };
     });
@@ -18832,10 +18842,13 @@ if (isPlatform('yuketang.cn')) {
       // 木金：studentLog 页先点开内容 tab
       if (pageType() === "studentLog") {
         const tab = await waitForElement("#tab-content", 8);
-        if (tab) tab.click();
-        setStatus("已进入学习页，等待课程内容加载");
-        return;
-      }
+        if (tab) {
+          tab.click();
+          setStatus("已进入学习页，等待课程内容加载");
+          await sleep(1500);
+        }
+        // 点 tab 后 URL 可能不变，这里不 return，继续往下读课程数据
+            }
       // studycontent 页：读 Vue 数据，绑定任务点
             await waitForElement(".chapter-list", 10);
       await sleep(2e3);
@@ -18865,15 +18878,21 @@ if (isPlatform('yuketang.cn')) {
       }
       const getJobName = el => el.querySelector(".leaf-title") && el.querySelector(".leaf-title").textContent || "未知章节";
       // 用户手动点任务点：记录索引与学习页地址（木金原样）
-            leafs.forEach((leaf, index) => {
-        leaf.addEventListener("click", () => {
-          state.goNext = false;
-          state.currentLeafIndex = index;
-          state.currentStudyUrl = location.href;
-          persist();
-          setStatus("正在学习：" + getJobName(leaf));
+      // 去重：route 可能多次进入本函数，重复绑定会让监听叠加
+            if (!leafs[0].__ruiLeafBound) {
+        leafs.forEach((leaf, index) => {
+          leaf.addEventListener("click", () => {
+            state.goNext = false;
+            state.currentLeafIndex = index;
+            state.currentStudyUrl = location.href;
+            persist();
+            setStatus("正在学习：" + getJobName(leaf));
+          });
         });
-      });
+        leafs.forEach(leaf => {
+          leaf.__ruiLeafBound = true;
+        });
+      }
       const currentLeaf = leafs[state.currentLeafIndex];
       if (currentLeaf) currentLeaf.scrollIntoView({
         behavior: "smooth",
@@ -18885,15 +18904,21 @@ if (isPlatform('yuketang.cn')) {
         return leafSchedules[leafId] === 1;
       };
       // 木金 getNext：从当前往后找第一个 视频/讨论 且未完成的任务点
+      // 注意：必须用 found 标记，否则循环走完会返回最后一个（已完成的）任务点，
+      // 造成「反复点最后一节」的死循环——木金原实现没有这个保护。
             const getNext = () => {
         let index = state.currentLeafIndex;
+        let found = false;
         while (index + 1 < leafs.length) {
           index++;
           const el = leafs[index];
           const supported = [ ".iconfont.icon--shipin", ".iconfont.icon--taolun1" ].some(sel => el.querySelector(sel));
-          if (supported && !isLeafFinished(index)) break;
+          if (supported && !isLeafFinished(index) && !processedLeaf.has(index)) {
+            found = true;
+            break;
+          }
         }
-        return index < leafs.length ? leafs[index] : null;
+        return found ? leafs[index] : null;
       };
       const next = getNext();
       if (!next) {
@@ -18901,30 +18926,43 @@ if (isPlatform('yuketang.cn')) {
         stop();
         return;
       }
-      if (state.goNext || state.currentLeafIndex === -1) {
-        // 自动进入下一节（木金是 5 秒确认弹窗，这里用 3 秒延迟 + toast）
+      // auto=true 是核心：续跑 / 视频播完返回后都要继续点下一个，
+      // 不能只看 goNext，否则关页面再打开就停在原地不动。
+            if (state.auto || state.goNext || state.currentLeafIndex === -1) {
         const name = getJobName(next);
+        state.goNext = false;
+        state.currentLeafIndex = leafs.indexOf(next);
+        processedLeaf.add(state.currentLeafIndex);
+        persist();
         setStatus("3 秒后自动进入：" + name);
         await sleep(3e3);
         if (!state.running) return;
-        state.goNext = false;
-        state.currentLeafIndex = leafs.indexOf(next);
-        persist();
         next.click();
       } else setStatus("已就绪：点击任意任务点开始，之后自动连播");
     })();
   }
   /* ================= 视频页流程 ================= */  async function runVideoPageFlow() {
-    // 木金：等 #video-box 或数字人容器，再等 2 秒
-    await waitForElement("#video-box, .digital-human-video-element-selector", 10);
+    // 先确认这真是可播视频页；拿不到容器就停手，绝不 goNext（否则会在学习页和视频页之间死循环）
+    const box = await waitForElement("#video-box, .digital-human-video-element-selector", 10);
+    if (!box) {
+      setStatus("本页没有可播放的视频容器，已停止自动跳转，请手动处理");
+      return;
+    }
     await sleep(2e3);
     if (!state.running) return;
+    let ok = false;
     try {
       await v2Watch(state.rate, state.mute);
+      ok = true;
     } catch (e) {
       setStatus(String(e.message || e));
     }
     if (!state.running) return;
+    // 失败（AI 学伴、无音源、video 找不到）不推进，避免反复点同一个任务点
+        if (!ok) {
+      setStatus("本节未能播放完成，已停在当前页，请手动处理或换下一节");
+      return;
+    }
     // 木金原样：播完 → goNext=true → 3 秒后跳回学习页，由学习页引擎点下一个
         state.goNext = true;
     persist();
@@ -18932,9 +18970,7 @@ if (isPlatform('yuketang.cn')) {
     await sleep(3e3);
     if (!state.running) return;
     const back = state.currentStudyUrl;
-    if (back && back !== location.href) location.href = back; else 
-    // 没有记录来源页时，退回学习内容页让用户手动继续
-    setStatus("视频已完成。未记录学习页地址，请手动返回课程页");
+    if (back && back !== location.href) location.href = back; else setStatus("视频已完成。未记录学习页地址，请手动返回课程页");
   }
   /* ================= 讨论页（移植 L19690） ================= */  async function runForumFlow() {
     const list = await waitForElement(".new_discuss_list", 8);
@@ -19079,7 +19115,30 @@ if (isPlatform('yuketang.cn')) {
   /* ================= 路由调度（SPA push 自动重入） ================= */  function route() {
     if (!state.running) return;
     const type = pageType();
-    if (type === "study" || type === "studentLog") bindStudyPageEngine(); else if (type === "video") runVideoPageFlow(); else if (type === "forum") runForumFlow(); else if (type === "live") {
+    // 每类页面的轮询定时器只保留一个，避免路由切换后旧 timer 残留
+        if (state.timer && type !== "live" && type !== "report") {
+      clearInterval(state.timer);
+      state.timer = null;
+    }
+    if (type === "study" || type === "studentLog") {
+      if (state.timer) {
+        clearInterval(state.timer);
+        state.timer = null;
+      }
+      bindStudyPageEngine();
+    } else if (type === "video") {
+      if (state.timer) {
+        clearInterval(state.timer);
+        state.timer = null;
+      }
+      runVideoPageFlow();
+    } else if (type === "forum") {
+      if (state.timer) {
+        clearInterval(state.timer);
+        state.timer = null;
+      }
+      runForumFlow();
+    } else if (type === "live") {
       if (!state.timer) {
         state.timer = setInterval(tickLive, 2e3);
         tickLive();
@@ -19117,6 +19176,7 @@ if (isPlatform('yuketang.cn')) {
     state.optionsApplied = false;
     state.auto = true;
     state.watchToken++;
+    processedLeaf.clear();
     // 首次启动且没有来源页：记录当前页（学习页场景）
         if (!state.currentStudyUrl && /studycontent|studentLog/.test(location.pathname)) state.currentStudyUrl = location.href;
     persist();
