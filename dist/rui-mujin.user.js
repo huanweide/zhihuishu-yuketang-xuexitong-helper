@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name        Rui · 瑞的网课助手（全平台版）
-// @version     4.16.3-rui.2
+// @version     4.16.3-rui.3
 // @description [Rui] 全平台网课助手：超星 / 智慧树 / 知到 / 雨课堂 / 中国大学MOOC 等，自动看课、自动答题。
 // @author      huanweide（内核源自木金 4.16.3，MIT）
 // @match      				*://*.zhihuishu.com/*
@@ -7417,7 +7417,7 @@ ${content}</tr>
         methods() {
           return {
             getLastVersion: async () => {
-              return { "last-version": "4.16.3-rui.2" };
+              return { "last-version": "4.16.3-rui.3" };
             }
           };
         },
@@ -20089,7 +20089,7 @@ ol {
 	margin: 0px;
 }
 a {
-	color: #1890ff;
+	color: #FF8A3D;
 }
 hr {
 	border-style: solid;
@@ -20142,7 +20142,7 @@ hr {
 	background: gainsboro;
 }
 .base-style-switch:checked {
-	background: #1890ff;
+	background: #FF8A3D;
 }
 .base-style-switch:disabled {
 	background-color: #f7f7f78b;
@@ -20312,9 +20312,9 @@ header-element .extra-menu-bar .script-panel-link:disabled:active {
 	box-shadow: none;
 }
 header-element .extra-menu-bar .script-panel-link.active {
-	background-color: #1890ff1a;
-	border-color: #1890ff;
-	color: #1890ff;
+	background-color: rgba(255,138,61,.12);
+	border-color: #FF8A3D;
+	color: #FF8A3D;
 }
 header-element .extra-menu-bar .script-panel-link + .script-panel-link {
 	margin-left: 4px;
@@ -20601,7 +20601,7 @@ script-panel-element + script-panel-element {
 	background: gainsboro;
 }
 .configs .configs-body config-element .config-wrapper input[type='checkbox']:checked {
-	background: #1890ff;
+	background: #FF8A3D;
 }
 .configs .configs-body config-element .config-wrapper input[type='checkbox']:disabled {
 	background-color: #f7f7f78b;
@@ -20681,7 +20681,7 @@ script-panel-element + script-panel-element {
 .message-container message-element.info {
 	background-color: #c9e7ff;
 	color: #004d95;
-	border: 1px solid #1890ff69;
+	border: 1px solid #FF8A3D69;
 }
 .message-container message-element.success {
 	background-color: #e8ffe0;
@@ -20960,7 +20960,7 @@ search-infos-element .search-result .search-result-answer-tag + .search-result-a
 search-infos-element .search-result .search-result-answer-tag.blue {
 	background-color: #e6f7ff;
 	border: 1px solid #91d5ff;
-	color: #1890ff;
+	color: #FF8A3D;
 }
 search-infos-element .search-result .search-result-answer-tag.green {
 	background-color: #f6ffed;
@@ -20985,7 +20985,7 @@ search-infos-element .search-result .search-result-answer-tag.yellow {
 search-infos-element .search-result-question-type {
 	background-color: #e6f7ff;
 	border: 1px solid #91d5ff;
-	color: #1890ff;
+	color: #FF8A3D;
 	margin-right: 8px;
 	padding: 0px 4px;
 	border-radius: 4px;
@@ -21112,7 +21112,7 @@ search-infos-element .error {
 	display: inline-block;
 }
 .dropdown.active .dropdown-trigger-element {
-	color: #1890ff;
+	color: #FF8A3D;
 }
 .dropdown-trigger-element {
 	cursor: pointer;
@@ -21143,8 +21143,8 @@ search-infos-element .error {
 	background-color: #f3f3f3;
 }
 .dropdown-content .dropdown-option.active {
-	background-color: #1890ff1a;
-	color: #1890ff;
+	background-color: rgba(255,138,61,.12);
+	color: #FF8A3D;
 }
 .space {
 	display: inline-flex;
@@ -21248,6 +21248,31 @@ modal-element {
 .checked .checkbox-label::before {
 	content: '🔼';
 }
+
+/* ================= Rui 主题覆盖（仅观感，不改逻辑） ================= */
+:host, :root {
+	font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+button,
+[class*="base-style-button"],
+[class*="base-style-active-form-control"] {
+	border-radius: 8px !important;
+	transition: background .12s ease, border-color .12s ease, color .12s ease, transform .12s ease, box-shadow .12s ease;
+}
+button:hover,
+[class*="base-style-button"]:hover {
+	transform: translateY(-1px);
+}
+button:active,
+[class*="base-style-button"]:active {
+	transform: scale(.98);
+}
+.card {
+	border-radius: 10px !important;
+}
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: rgba(0,0,0,.18); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,.28); }
 `;
 
 /* eslint-disable no-undef */

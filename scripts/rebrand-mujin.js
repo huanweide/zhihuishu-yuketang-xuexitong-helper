@@ -48,7 +48,7 @@ function dropLine(h, key) {
 
 header = setLine(header, 'name', 'Rui · 瑞的网课助手（全平台版）');
 header = setLine(header, 'namespace', HOME);
-header = setLine(header, 'version', '4.16.3-rui.2');
+header = setLine(header, 'version', '4.16.3-rui.3');
 header = setLine(
   header,
   'description',
@@ -86,7 +86,7 @@ const report = [];
 const verRe =
   /return await request\("https:\/\/dati\.bobo91\.com\/ocs-version\.json\?t="\s*\+\s*Date\.now\(\),\s*\{\s*method:\s*"get",\s*type:\s*"GM_xmlhttpRequest"\s*\}\);/;
 const verBefore = text;
-text = text.replace(verRe, 'return { "last-version": "4.16.3-rui.2" };');
+text = text.replace(verRe, 'return { "last-version": "4.16.3-rui.3" };');
 report.push({ label: '版本检查改本地', count: verBefore === text ? 0 : 1 });
 
 const REPLACEMENTS = [
@@ -123,7 +123,47 @@ const REPLACEMENTS = [
   // 配置同步（桌面端功能，本仓库无桌面端）
   ['name: "🔄️ 软件配置同步",', 'name: "🔄️ 配置同步（已停用）",', '配置同步入口'],
   ['"桌面端软件未开启配置同步功能"', '"本版本不提供配置同步"', '配置同步提示'],
+
+  /* ---- 前端皮肤：只改颜色与观感，不动任何逻辑 ---- */
+  ['#1890ff1a', 'rgba(255,138,61,.12)', '主色浅底'],
+  ['#1890ff', '#FF8A3D', '主色'],
 ];
+
+/* ---------------- 2.5 前端皮肤覆盖（注入到 STYLE 末尾） ---------------- */
+const RUI_THEME = `
+/* ================= Rui 主题覆盖（仅观感，不改逻辑） ================= */
+:host, :root {
+	font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+button,
+[class*="base-style-button"],
+[class*="base-style-active-form-control"] {
+	border-radius: 8px !important;
+	transition: background .12s ease, border-color .12s ease, color .12s ease, transform .12s ease, box-shadow .12s ease;
+}
+button:hover,
+[class*="base-style-button"]:hover {
+	transform: translateY(-1px);
+}
+button:active,
+[class*="base-style-button"]:active {
+	transform: scale(.98);
+}
+.card {
+	border-radius: 10px !important;
+}
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: rgba(0,0,0,.18); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,.28); }
+`;
+
+const styleRe = /const STYLE = `([\s\S]*?)`;/;
+if (styleRe.test(text)) {
+  text = text.replace(styleRe, (m, css) => 'const STYLE = `' + css + RUI_THEME + '`;');
+  report.push({ label: '主题覆盖注入', count: 1 });
+} else {
+  report.push({ label: '主题覆盖注入', count: 0 });
+}
 
 const reportList = [];
 for (const [from, to, label] of REPLACEMENTS) {
@@ -270,6 +310,6 @@ for (const r of report) {
 }
 
 const kb = (Buffer.byteLength(text, 'utf8') / 1024).toFixed(1);
-console.log('\n输出：dist/rui-mujin.user.js  ' + kb + ' KB  v4.16.3-rui.2');
+console.log('\n输出：dist/rui-mujin.user.js  ' + kb + ' KB  v4.16.3-rui.3');
 console.log('剩余 bobo91 引用：' + (text.split('bobo91').length - 1));
 console.log('剩余 木金 引用：' + (text.split('木金').length - 1));
