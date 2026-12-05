@@ -6,23 +6,20 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Tampermonkey](https://img.shields.io/badge/Tampermonkey-userscript-orange)](https://www.tampermonkey.net/)
 [![Platforms](https://img.shields.io/badge/platforms-3-blue)](#平台能力)
-[![Version](https://img.shields.io/badge/version-1.0.15-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.0.0-blue)](CHANGELOG.md)
 [![Verify](https://img.shields.io/badge/verify-89%20checks%20passing-brightgreen)](scripts/verify.js)
 
 ---
 
-## 两个版本，按需选
+## 一个文件，全平台
 
-| 版本 | 文件 | 说明 |
-|---|---|---|
-| **自研版** | `rui-course-assistant.user.js` | 智慧树 / 学习通 / 雨课堂，代码全部自己实现，含打印、Agent 技能包 |
-| **全平台版** | `rui-mujin.user.js` | 完整复制木金 4.16.3，清理商业入口，只换标识 + 追加打印按钮，业务逻辑未改 |
+融合版 = **木金网课助手 4.16.3 的成熟后端**（实测可看课、可答题、可连播）+ 我们的品牌、暖橙皮肤、商业入口清理、打印入口。
 
-全平台版覆盖超星 / 智慧树 / 知到 / 雨课堂 / 中国大学MOOC / 职教云 等 30+ 站点，适合「只要能自动刷课就行」的场景。
+覆盖 30+ 站点：超星学习通 / 智慧树 / 知到 / 雨课堂 / 中国大学MOOC / 职教云 / 智慧职教 / 学堂在线 等。
 
-**https://cdn.jsdelivr.net/gh/huanweide/rui-course-assistant@main/dist/rui-mujin.user.js**
+**https://cdn.jsdelivr.net/gh/huanweide/rui-course-assistant@main/dist/rui-course-assistant.user.js**
 
-> 全平台版内核来自木金，原作者为木金；本仓库只做了品牌替换与打印入口追加。其中的付费题库入口属于原项目，与本仓库无关。
+> 内核源自木金 4.16.3（MIT），本仓库做了品牌替换、商业入口清理与视觉改造；付费题库入口已移除，题库可接自建 TikuAdapter。
 
 ## 平台能力
 
@@ -67,18 +64,15 @@
 
 [Chrome](https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo) · [Edge](https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd) · [Firefox](https://addons.mozilla.org/firefox/addon/tampermonkey/)
 
-### 2. 装脚本（一个文件就够）
+### 2. 装脚本（只有一个文件）
 
-| 方式 | 下载 |
-|---|---|
-| **推荐：三平台合一，装这一个** | [rui-course-assistant.user.js](https://cdn.jsdelivr.net/gh/huanweide/rui-course-assistant@main/dist/rui-course-assistant.user.js) |
-| 只要智慧树 / 知到 | [rui-zhihuishu.user.js](https://cdn.jsdelivr.net/gh/huanweide/rui-course-assistant@main/dist/rui-zhihuishu.user.js) |
-| 只要学习通 / 超星 | [rui-chaoxing.user.js](https://cdn.jsdelivr.net/gh/huanweide/rui-course-assistant@main/dist/rui-chaoxing.user.js) |
-| 只要雨课堂 | [rui-yuketang.user.js](https://cdn.jsdelivr.net/gh/huanweide/rui-course-assistant@main/dist/rui-yuketang.user.js) |
+| 下载 |
+|---|
+| [rui-course-assistant.user.js](https://cdn.jsdelivr.net/gh/huanweide/rui-course-assistant@main/dist/rui-course-assistant.user.js) |
 
 点链接 → Tampermonkey 弹出安装页 → 点「安装」。
 
-统一包是**同一个本体**，按域名分派：打开智慧树的课只跑智慧树那段，学习通 / 雨课堂的代码根本不会执行。三个分平台文件只是同一份代码的单装切片，装过统一包就不用再装它们。
+按域名自动识别平台：打开谁家的课就只跑谁家的逻辑，30+ 站点共用同一个文件。
 
 > 打不开就用 [Releases](https://github.com/huanweide/rui-course-assistant/releases) 下载同名文件，直接拖进浏览器。
 

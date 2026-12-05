@@ -17,11 +17,12 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'packages/mujin/mujin-ocs.user.js');
-const OUT = path.join(ROOT, 'dist/rui-mujin.user.js');
+const OUT = path.join(ROOT, 'dist/rui-course-assistant.user.js');
 
+const VERSION = '2.0.0';
 const HOME = 'https://github.com/huanweide/rui-course-assistant';
 const RAW =
-  'https://cdn.jsdelivr.net/gh/huanweide/rui-course-assistant@main/dist/rui-mujin.user.js';
+  'https://cdn.jsdelivr.net/gh/huanweide/rui-course-assistant@main/dist/rui-course-assistant.user.js';
 
 let text = fs.readFileSync(SRC, 'utf8').replace(/^\uFEFF/, '');
 const before = text.length;
@@ -46,13 +47,13 @@ function dropLine(h, key) {
     .join('\n');
 }
 
-header = setLine(header, 'name', 'Rui · 瑞的网课助手（全平台版）');
+header = setLine(header, 'name', 'Rui · 瑞的网课助手（全平台）');
 header = setLine(header, 'namespace', HOME);
-header = setLine(header, 'version', '4.16.3-rui.3');
+header = setLine(header, 'version', VERSION);
 header = setLine(
   header,
   'description',
-  '[Rui] 全平台网课助手：超星 / 智慧树 / 知到 / 雨课堂 / 中国大学MOOC 等，自动看课、自动答题。'
+  '一个文件覆盖超星学习通 / 智慧树 / 知到 / 雨课堂 / 中国大学MOOC / 职教云 / 智慧职教 等 30+ 站点：自动看课、自动答题、断点续播、倍速静音。内置打印/存 PDF。'
 );
 header = setLine(header, 'author', 'huanweide（内核源自木金 4.16.3，MIT）');
 header = setLine(header, 'homepage', HOME);
@@ -86,7 +87,7 @@ const report = [];
 const verRe =
   /return await request\("https:\/\/dati\.bobo91\.com\/ocs-version\.json\?t="\s*\+\s*Date\.now\(\),\s*\{\s*method:\s*"get",\s*type:\s*"GM_xmlhttpRequest"\s*\}\);/;
 const verBefore = text;
-text = text.replace(verRe, 'return { "last-version": "4.16.3-rui.3" };');
+text = text.replace(verRe, 'return { "last-version": "' + VERSION + '" };');
 report.push({ label: '版本检查改本地', count: verBefore === text ? 0 : 1 });
 
 const REPLACEMENTS = [
@@ -310,6 +311,6 @@ for (const r of report) {
 }
 
 const kb = (Buffer.byteLength(text, 'utf8') / 1024).toFixed(1);
-console.log('\n输出：dist/rui-mujin.user.js  ' + kb + ' KB  v4.16.3-rui.3');
+console.log('\n输出：dist/rui-course-assistant.user.js  ' + kb + ' KB  v' + VERSION);
 console.log('剩余 bobo91 引用：' + (text.split('bobo91').length - 1));
 console.log('剩余 木金 引用：' + (text.split('木金').length - 1));
