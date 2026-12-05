@@ -32,7 +32,7 @@
   nav, header, footer, aside,
   [role="navigation"], [role="banner"], [role="complementary"],
   [class*="countdown"], [class*="timer"], [class*="progress-bar"],
-  #rui-print-bar, #ykt-helper-toolbar, #ykt-helper-sentinel, .ykt-panel {
+  #rui-print-bar, #ykt-helper-toolbar, #ykt-helper-sentinel, #ykt-welcome, .ykt-panel {
     display: none !important;
   }
 
@@ -78,6 +78,7 @@
     push(document.getElementById('rui-print-bar'));
     push(document.getElementById('ykt-helper-toolbar'));
     push(document.getElementById('ykt-helper-sentinel'));
+    push(document.getElementById('ykt-welcome'));
 
     document.querySelectorAll('.ykt-panel, .wrap, .cxh-wrap').forEach(push);
 
