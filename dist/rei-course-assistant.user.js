@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        rei · 网课助手（智慧树 / 全平台）
-// @version     2.2.0
-// @description 一个文件覆盖超星学习通 / 智慧树 / 知到 / 雨课堂 / 中国大学MOOC / 职教云 / 智慧职教 等 30+ 站点：自动看课、自动答题、断点续播、倍速静音。内置打印/存 PDF。
+// @version     2.2.1
+// @description 智慧树 / 知到、超星学习通、雨课堂 三家网课平台的看课助手：自动连播、自动跳节、课中弹题作答、倍速静音。内置打印 / 存 PDF。
 // @author      huanweide（内核源自木金 4.16.3，MIT）
 // @match      				*://*.zhihuishu.com/*
 // @match      				*://*.hike-teaching-center.polymas.com/*
@@ -7395,7 +7395,7 @@ ${content}</tr>
         methods() {
           return {
             getLastVersion: async () => {
-              return { "last-version": "2.2.0" };
+              return { "last-version": "2.2.1" };
             }
           };
         },
@@ -26046,6 +26046,9 @@ const infos = GM_info;
     btn.className = 'mjn3-home-btn';
     btn.textContent = '设置';
     btn.title = '打开 / 收起助手设置';
+    btn.style.background = '#fff';
+    btn.style.color = '#E85D1F';
+    btn.style.fontWeight = '700';
     btn.addEventListener('click', function (e) {
       e.stopPropagation();
       var api = getApi();
