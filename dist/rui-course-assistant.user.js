@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Rui · 瑞的网课助手（三平台合一）
 // @namespace    https://github.com/huanweide/rui-course-assistant
-// @version      1.0.9
+// @version      1.0.10
 // @description  一个文件覆盖智慧树 / 学习通 / 雨课堂：自动看课、课中弹题、作业与考试答题。按域名自动识别，装一次即可。
 // @author       huanweide
 // @license      MIT
@@ -19110,12 +19110,39 @@ if (isPlatform('xuetangx.com')) {
     document.documentElement.appendChild(btn);
   }
 
+  /* ---------------- 取最高清图源 ---------------- */
+  function bestSource(img) {
+    // srcset 里挑最大的那一档
+    const srcset = img.getAttribute('srcset') || img.getAttribute('data-srcset');
+    if (srcset) {
+      const list = srcset
+        .split(',')
+        .map((s) => {
+          const parts = s.trim().split(/\s+/);
+          return { url: parts[0], w: parseFloat(parts[1]) || 0 };
+        })
+        .filter((x) => x.url);
+      list.sort((a, b) => b.w - a.w);
+      if (list[0]) return list[0].url;
+    }
+    // 懒加载属性优先于当前 src（src 往往只是占位小图）
+    return (
+      img.getAttribute('data-src') ||
+      img.getAttribute('data-original') ||
+      img.getAttribute('data-lazy-src') ||
+      img.getAttribute('data-url') ||
+      img.currentSrc ||
+      img.getAttribute('src') ||
+      ''
+    );
+  }
+
   /* ---------------- 图片转 base64 ---------------- */
   async function inlineImages(cloneRoot) {
     const imgs = Array.from(cloneRoot.querySelectorAll('img'));
     await Promise.all(
       imgs.map(async (img) => {
-        const src = img.getAttribute('src') || '';
+        const src = bestSource(img);
         if (!src || src.startsWith('data:')) return;
         try {
           const abs = new URL(src, location.href).href;
@@ -19129,11 +19156,37 @@ if (isPlatform('xuetangx.com')) {
             fr.readAsDataURL(blob);
           });
           if (b64) img.setAttribute('src', b64);
+          // 清掉固定宽高，让高清图按容器铺满，打印时不再被压成小图
+          img.style.width = '';
+          img.style.height = '';
+          img.style.maxWidth = '100%';
+          img.removeAttribute('width');
+          img.removeAttribute('height');
         } catch (e) {
           /* 跨域失败就保留原 URL，打开时仍可联网加载 */
         }
       })
     );
+  }
+
+  /* ---------------- canvas 转图片（题目图常用 canvas 画） ---------------- */
+  function inlineCanvas(cloneRoot) {
+    const cloneCanvases = Array.from(cloneRoot.querySelectorAll('canvas'));
+    const origCanvases = Array.from(document.querySelectorAll('canvas'));
+    cloneCanvases.forEach((c, i) => {
+      const orig = origCanvases[i];
+      if (!orig) return;
+      try {
+        const dataUrl = orig.toDataURL('image/png');
+        if (!dataUrl || dataUrl.length < 100) return;
+        const img = document.createElement('img');
+        img.src = dataUrl;
+        img.style.maxWidth = '100%';
+        c.replaceWith(img);
+      } catch (e) {
+        /* 被污染的画布导不出来，保持原样 */
+      }
+    });
   }
 
   /* ---------------- 内联样式 ---------------- */
@@ -19170,8 +19223,9 @@ if (isPlatform('xuetangx.com')) {
       style.textContent = css + '\n' + PRINT_CSS;
       (clone.querySelector('head') || clone).appendChild(style);
 
-      // 图片转 base64
+      // 图片转 base64（优先高清源），canvas 转图片
       await inlineImages(clone);
+      inlineCanvas(clone);
 
       const title =
         (document.querySelector('h1,h2,.exam-title,.title')?.textContent || '').trim() ||
@@ -19210,7 +19264,9 @@ if (isPlatform('xuetangx.com')) {
 @media print {
   button, .btn, nav, header .actions, footer, #rui-exam-export-btn { display: none !important; }
   body { background: #fff !important; }
-  img { max-width: 100% !important; }
+  /* 不放大、不压扁，保留原始像素密度 */
+  img { max-width: 100% !important; height: auto !important; image-rendering: auto; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 `;
 
