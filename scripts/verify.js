@@ -254,6 +254,8 @@ function main() {
       uniText.includes("isPlatform('chaoxing.com')") &&
       uniText.includes("isPlatform('yuketang.cn')");
     add('unified', 'must', '三平台域名门控', gated, gated ? '' : '缺少分派条件时会在错误页面执行代码');
+    const printBtn = uniText.includes('rui-print-bar') && uniText.includes('打印 / 存 PDF');
+    add('unified', 'must', '含全平台打印按钮', printBtn, printBtn ? '' : '未找到 rui-print-bar');
     for (const [re, why] of SAFETY) {
       const hit = re.test(uniText);
       add('unified', 'must', '安全：无' + why, !hit, hit ? '命中 ' + String(re) : '');

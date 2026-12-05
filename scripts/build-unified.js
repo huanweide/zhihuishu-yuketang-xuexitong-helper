@@ -22,7 +22,7 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
 const OUT = path.join(DIST, 'rui-course-assistant.user.js');
-const VERSION = '1.0.11';
+const VERSION = '1.0.12';
 const RAW_BASE =
   'https://cdn.jsdelivr.net/gh/huanweide/rui-course-assistant@main/dist/rui-course-assistant.user.js';
 
@@ -103,8 +103,8 @@ function main() {
   const EXTRA = [
     {
       file: 'dist/rui-exam-export.user.js',
-      domains: ['xuetangx.com'],
-      label: '试卷导出（学堂在线）',
+      domains: ['xuetangx.com', 'zhihuishu.com', 'zhihuishu.cn', 'polymas.com', 'chaoxing.com', 'yuketang.cn'],
+      label: '打印 / 存 PDF（全平台）',
     },
   ];
 

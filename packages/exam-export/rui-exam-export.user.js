@@ -1,10 +1,15 @@
 // ==UserScript==
-// @name         Rui · 试卷导出（学堂在线 / 雨课堂考试）
+// @name         Rui · 打印 / 存 PDF（全平台）
 // @namespace    https://github.com/huanweide/rui-course-assistant
-// @version      1.2.0
-// @description  考试页一键「打印 / 存 PDF」或「存 HTML」。打印走浏览器原生渲染，背景图、跨域图、canvas 全部保留，不再有图片丢失问题。只读页面，不改答案、不交卷。
+// @version      1.3.0
+// @description  智慧树 / 学习通 / 雨课堂 / 学堂在线一键「打印 / 存 PDF」。走浏览器原生渲染，背景图、跨域图、canvas 全部保留。只读页面，不改答案、不交卷。
 // @author       huanweide
 // @license      MIT
+// @match        *://*.zhihuishu.com/*
+// @match        *://*.zhihuishu.cn/*
+// @match        *://*.polymas.com/*
+// @match        *://*.chaoxing.com/*
+// @match        *://*.yuketang.cn/*
 // @match        *://examination.xuetangx.com/*
 // @match        *://*.xuetangx.com/*
 // @run-at       document-idle
@@ -14,20 +19,20 @@
 (function () {
   'use strict';
 
-  if (window.__ruiExamExportInstalled) return;
-  window.__ruiExamExportInstalled = true;
+  if (window.__ruiPrintInstalled) return;
+  window.__ruiPrintInstalled = true;
 
   const BRAND = 'linear-gradient(135deg,#FF8A3D,#FF5277)';
+  const POS_KEY = 'rui_print_btn_pos';
 
-  /* ---------------- 打印样式：隐藏交互层，展开滚动区 ---------------- */
+  /* ---------------- 打印样式 ---------------- */
   const PRINT_CSS = `
 @media print {
-  button, input, select, textarea, iframe,
+  button, input, select, textarea,
   nav, header, footer, aside,
   [role="navigation"], [role="banner"], [role="complementary"],
-  [class*="nav"], [class*="sidebar"], [class*="toolbar"],
   [class*="countdown"], [class*="timer"], [class*="progress-bar"],
-  #rui-exam-export-bar, #ykt-helper-toolbar, #ykt-helper-sentinel, .ykt-panel {
+  #rui-print-bar, #ykt-helper-toolbar, #ykt-helper-sentinel, .ykt-panel {
     display: none !important;
   }
 
@@ -37,7 +42,7 @@
     background: #fff !important;
   }
 
-  /* 所有滚动容器展开，否则只打印一屏 */
+  /* 展开所有滚动容器，否则只打印一屏 */
   * {
     overflow: visible !important;
     max-height: none !important;
@@ -45,47 +50,74 @@
     print-color-adjust: exact !important;
   }
 
-  /* 图片 / 画布 / 公式完整显示 */
   img, canvas, svg, video {
     max-width: 100% !important;
     height: auto !important;
     break-inside: avoid;
   }
 
-  /* 题目不跨页断开 */
-  li, .question, [class*="question"], [class*="problem"], [class*="item"] {
+  li, .question, [class*="question"], [class*="problem"], [class*="item"],
+  [class*="TiMu"], .stem_answer {
     break-inside: avoid;
     page-break-inside: avoid;
   }
 
-  /* 打印页边距 */
   @page { margin: 12mm 10mm; }
 }
 `;
 
-  /* ---------------- 打印（主路径） ---------------- */
+  /* ---------------- 打印前隐藏我们自己的悬浮层 ---------------- */
+  function hideOurUI() {
+    const hidden = [];
+    const push = (el) => {
+      if (!el) return;
+      hidden.push([el, el.style.display]);
+      el.style.display = 'none';
+    };
+
+    push(document.getElementById('rui-print-bar'));
+    push(document.getElementById('ykt-helper-toolbar'));
+    push(document.getElementById('ykt-helper-sentinel'));
+
+    document.querySelectorAll('.ykt-panel, .wrap, .cxh-wrap').forEach(push);
+
+    // 学习通面板跑在随机 id 的 shadow host 上，按「顶层 + 随机 id」识别
+    Array.from(document.documentElement.children).forEach((el) => {
+      if (el.id && /^x[a-z0-9]{5,8}$/.test(el.id)) push(el);
+    });
+
+    return () => {
+      hidden.forEach(([el, d]) => {
+        el.style.display = d;
+      });
+    };
+  }
+
+  /* ---------------- 打印（唯一主功能） ---------------- */
   function printPage(btn) {
     const style = document.createElement('style');
     style.id = 'rui-print-style';
     style.textContent = PRINT_CSS;
     document.head.appendChild(style);
 
+    const restoreUI = hideOurUI();
+
     const cleanup = () => {
       const s = document.getElementById('rui-print-style');
       if (s) s.remove();
+      restoreUI();
       window.removeEventListener('afterprint', cleanup);
     };
     window.addEventListener('afterprint', cleanup);
 
-    // 等样式生效再唤起打印
     setTimeout(() => {
       window.print();
-      // 部分浏览器不触发 afterprint，兜底清理
       setTimeout(cleanup, 3000);
       if (btn) {
+        const old = btn.textContent;
         btn.textContent = '在打印窗口选「另存为 PDF」';
         setTimeout(() => {
-          btn.textContent = '打印 / 存 PDF';
+          btn.textContent = old;
         }, 2500);
       }
     }, 80);
@@ -116,7 +148,6 @@
     );
   }
 
-  /* ---------------- 图片转 base64 ---------------- */
   async function inlineImages(cloneRoot) {
     const imgs = Array.from(cloneRoot.querySelectorAll('img'));
     await Promise.all(
@@ -147,69 +178,6 @@
     );
   }
 
-  /* ---------------- 背景图转 base64 ---------------- */
-  async function inlineBackgrounds(cloneRoot) {
-    // 给原 DOM 打临时索引，克隆后按索引找回原元素读 computedStyle
-    const originals = Array.from(document.querySelectorAll('*'));
-    originals.forEach((el, i) => el.setAttribute('data-rui-idx', String(i)));
-
-    const cloneEls = Array.from(cloneRoot.querySelectorAll('[data-rui-idx]'));
-    const jobs = [];
-
-    for (const el of cloneEls) {
-      const idx = Number(el.getAttribute('data-rui-idx'));
-      el.removeAttribute('data-rui-idx');
-      const orig = originals[idx];
-      if (!orig) continue;
-
-      let bg = '';
-      try {
-        bg = getComputedStyle(orig).backgroundImage || '';
-      } catch (e) {
-        continue;
-      }
-      if (!bg || bg === 'none' || bg.indexOf('url(') === -1) continue;
-
-      const urls = [];
-      bg.replace(/url\(["']?([^"')]+)["']?\)/g, (m, u) => {
-        urls.push(u);
-        return m;
-      });
-      if (!urls.length) continue;
-
-      jobs.push(
-        (async () => {
-          let newBg = bg;
-          for (const u of urls) {
-            if (!u || u.startsWith('data:')) continue;
-            try {
-              const abs = new URL(u, location.href).href;
-              const resp = await fetch(abs, { credentials: 'include' });
-              if (!resp.ok) continue;
-              const blob = await resp.blob();
-              const b64 = await new Promise((resolve) => {
-                const fr = new FileReader();
-                fr.onload = () => resolve(fr.result);
-                fr.onerror = () => resolve(null);
-                fr.readAsDataURL(blob);
-              });
-              if (b64) newBg = newBg.split(u).join(b64);
-            } catch (e) {
-              /* 忽略单张 */
-            }
-          }
-          if (newBg !== bg) el.style.backgroundImage = newBg;
-        })()
-      );
-    }
-
-    await Promise.all(jobs);
-
-    // 清理原 DOM 上的临时属性
-    originals.forEach((el) => el.removeAttribute('data-rui-idx'));
-  }
-
-  /* ---------------- canvas 转图片 ---------------- */
   function inlineCanvas(cloneRoot) {
     const cloneCanvases = Array.from(cloneRoot.querySelectorAll('canvas'));
     const origCanvases = Array.from(document.querySelectorAll('canvas'));
@@ -229,7 +197,6 @@
     });
   }
 
-  /* ---------------- 内联样式 ---------------- */
   function collectCss() {
     const out = [];
     for (const sheet of Array.from(document.styleSheets)) {
@@ -242,125 +209,133 @@
     return out.join('\n');
   }
 
-  /* ---------------- 导出 HTML（备份用） ---------------- */
-  async function exportExam(btn) {
-    const oldText = btn.textContent;
-    btn.textContent = '正在打包…';
-    btn.style.opacity = '.7';
-    btn.style.pointerEvents = 'none';
+  /* ---------------- HTML 备份（控制台调用） ---------------- */
+  async function exportHtml() {
+    const clone = document.documentElement.cloneNode(true);
+    clone.querySelectorAll('script, noscript, #rui-print-bar').forEach((el) => el.remove());
 
-    try {
-      const clone = document.documentElement.cloneNode(true);
-      clone
-        .querySelectorAll('script, noscript, #rui-exam-export-bar')
-        .forEach((el) => el.remove());
+    const style = document.createElement('style');
+    style.textContent = collectCss() + '\n' + PRINT_CSS;
+    (clone.querySelector('head') || clone).appendChild(style);
 
-      const css = collectCss();
-      const style = document.createElement('style');
-      style.textContent = css + '\n' + PRINT_CSS;
-      (clone.querySelector('head') || clone).appendChild(style);
+    await inlineImages(clone);
+    inlineCanvas(clone);
 
-      await inlineImages(clone);
-      await inlineBackgrounds(clone);
-      inlineCanvas(clone);
+    const title =
+      (document.querySelector('h1,h2,.exam-title,.title')?.textContent || '').trim() ||
+      document.title ||
+      '页面';
+    const safeTitle = title.replace(/[\\/:*?"<>|]/g, '_').slice(0, 40);
+    const stamp = new Date().toISOString().slice(0, 10);
 
-      const title =
-        (document.querySelector('h1,h2,.exam-title,.title')?.textContent || '').trim() ||
-        document.title ||
-        '试卷';
-      const safeTitle = title.replace(/[\\/:*?"<>|]/g, '_').slice(0, 40);
-      const stamp = new Date().toISOString().slice(0, 10);
-
-      const html = '<!doctype html>\n' + clone.outerHTML;
-      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = safeTitle + '-' + stamp + '.html';
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
-
-      btn.textContent = '已导出';
-      setTimeout(() => {
-        btn.textContent = oldText;
-      }, 2000);
-    } catch (e) {
-      console.error('[Rui 试卷导出] 失败：', e);
-      btn.textContent = '导出失败，看控制台';
-      setTimeout(() => {
-        btn.textContent = oldText;
-      }, 2500);
-    } finally {
-      btn.style.opacity = '';
-      btn.style.pointerEvents = '';
-    }
+    const html = '<!doctype html>\n' + clone.outerHTML;
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = safeTitle + '-' + stamp + '.html';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
-  /* ---------------- 按钮组 ---------------- */
-  function mountButtons() {
-    if (!document.documentElement) return setTimeout(mountButtons, 50);
-    if (document.getElementById('rui-exam-export-bar')) return;
+  /* ---------------- 悬浮按钮（可拖动、位置记忆） ---------------- */
+  function mountButton() {
+    if (!document.documentElement) return setTimeout(mountButton, 50);
+    if (document.getElementById('rui-print-bar')) return;
 
-    const bar = document.createElement('div');
-    bar.id = 'rui-exam-export-bar';
-    bar.style.cssText = [
+    const btn = document.createElement('button');
+    btn.id = 'rui-print-bar';
+    btn.textContent = '打印 / 存 PDF';
+    btn.title = '用浏览器原生打印：背景图、跨域图、canvas 全部保留\n（右键或控制台 __ruiExportHtml() 可存 HTML）';
+    btn.style.cssText = [
       'position:fixed',
       'right:20px',
-      'bottom:20px',
+      'bottom:100px',
       'z-index:2147483647',
-      'display:flex',
-      'flex-direction:column',
-      'gap:8px',
-      'align-items:flex-end',
-    ].join(';');
-
-    const base = [
       'padding:9px 14px',
-      'border-radius:999px',
       'border:0',
+      'border-radius:999px',
+      'background:' + BRAND,
+      'color:#fff',
       'font:600 13px/1 -apple-system,"Microsoft YaHei",sans-serif',
+      'box-shadow:0 6px 20px rgba(255,82,119,.4)',
       'cursor:pointer',
       'user-select:none',
-      'transition:transform .12s, box-shadow .12s, opacity .2s',
+      'transition:transform .12s, box-shadow .12s',
     ].join(';');
 
-    const printBtn = document.createElement('button');
-    printBtn.textContent = '打印 / 存 PDF';
-    printBtn.title = '用浏览器原生打印，背景图与跨域图都不会丢';
-    printBtn.style.cssText =
-      base +
-      ';background:' + BRAND + ';color:#fff;box-shadow:0 6px 20px rgba(255,82,119,.4)';
+    // 位置记忆
+    try {
+      const saved = JSON.parse(localStorage.getItem(POS_KEY) || 'null');
+      if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
+        btn.style.left = saved.x + 'px';
+        btn.style.top = saved.y + 'px';
+        btn.style.right = 'auto';
+        btn.style.bottom = 'auto';
+      }
+    } catch (e) { /* 忽略 */ }
 
-    const htmlBtn = document.createElement('button');
-    htmlBtn.textContent = '存 HTML';
-    htmlBtn.title = '把当前页面打包成单个 HTML 文件（图片尽量内联）';
-    htmlBtn.style.cssText =
-      base + ';background:#fff;color:#5F5E5A;border:1px solid rgba(0,0,0,.15);box-shadow:0 2px 10px rgba(0,0,0,.1)';
-
-    [printBtn, htmlBtn].forEach((b) => {
-      b.addEventListener('mouseenter', () => {
-        b.style.transform = 'translateY(-1px)';
-      });
-      b.addEventListener('mouseleave', () => {
-        b.style.transform = '';
-      });
+    // 拖动
+    let dragging = false, moved = false, sx = 0, sy = 0, ox = 0, oy = 0;
+    btn.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      dragging = true;
+      moved = false;
+      const r = btn.getBoundingClientRect();
+      sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top;
+      e.preventDefault();
+    });
+    document.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+      btn.style.left = Math.max(0, Math.min(window.innerWidth - btn.offsetWidth, ox + dx)) + 'px';
+      btn.style.top = Math.max(0, Math.min(window.innerHeight - btn.offsetHeight, oy + dy)) + 'px';
+      btn.style.right = 'auto';
+      btn.style.bottom = 'auto';
+    });
+    document.addEventListener('mouseup', () => {
+      if (!dragging) return;
+      dragging = false;
+      if (!moved) return;
+      try {
+        localStorage.setItem(POS_KEY, JSON.stringify({
+          x: parseInt(btn.style.left, 10) || 0,
+          y: parseInt(btn.style.top, 10) || 0,
+        }));
+      } catch (e) { /* 忽略 */ }
     });
 
-    printBtn.addEventListener('click', () => printPage(printBtn));
-    htmlBtn.addEventListener('click', () => exportExam(htmlBtn));
+    btn.addEventListener('mouseenter', () => {
+      btn.style.transform = 'translateY(-1px)';
+      btn.style.boxShadow = '0 8px 24px rgba(255,82,119,.5)';
+    });
+    btn.addEventListener('mouseleave', () => {
+      btn.style.transform = '';
+      btn.style.boxShadow = '0 6px 20px rgba(255,82,119,.4)';
+    });
 
-    bar.appendChild(printBtn);
-    bar.appendChild(htmlBtn);
-    document.documentElement.appendChild(bar);
+    btn.addEventListener('click', () => {
+      if (moved) { moved = false; return; }
+      printPage(btn);
+    });
+
+    // 右键存 HTML
+    btn.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      exportHtml();
+    });
+
+    document.documentElement.appendChild(btn);
   }
 
-  // 控制台快捷调用
-  window.__ruiPrintExam = () => printPage(null);
-  window.__ruiExportExam = () => exportExam(document.createElement('button'));
+  // 控制台 API
+  window.__ruiPrint = () => printPage(document.getElementById('rui-print-bar'));
+  window.__ruiExportHtml = exportHtml;
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mountButtons, { once: true });
+    document.addEventListener('DOMContentLoaded', mountButton, { once: true });
   } else {
-    mountButtons();
+    mountButton();
   }
 })();
