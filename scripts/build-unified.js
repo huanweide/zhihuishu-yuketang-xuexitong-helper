@@ -22,7 +22,7 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
 const OUT = path.join(DIST, 'rui-course-assistant.user.js');
-const VERSION = '1.0.13';
+const VERSION = '1.0.14';
 const RAW_BASE =
   'https://cdn.jsdelivr.net/gh/huanweide/rui-course-assistant@main/dist/rui-course-assistant.user.js';
 

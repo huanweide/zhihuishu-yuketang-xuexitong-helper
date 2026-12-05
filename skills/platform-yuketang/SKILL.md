@@ -9,47 +9,36 @@ description: 雨课堂网页操作技能。用于识别课件页与课堂回顾�
 
 | 页面 | URL 特征 | 能否自动化 |
 |---|---|---|
-| 课程列表 | `/v2/web/index` | ⚠️ 只导航 |
-| 课程学习 | `/v2/web/studentLog` | ✅ 找任务点 |
-| 视频学习 | `/v2/web/xcloud/video-student` | ✅ 看课 |
+| 课程学习 | `/v2/web/studentLog`、`/pro/lms/*/*/studycontent` | ✅ 任务点导航 |
+| 视频学习 | `/v2/web/xcloud/video-student` | ✅ 看课（容器 `#video-box`） |
 | **课堂回顾** | `/v2/web/student-lesson-report/…` | ✅ 看课（木金/OCS 未覆盖） |
 | 直播上课 | `/lesson/fullscreen/v3/…` | ✅ 实时题 |
-| 讨论区 | `/v2/web/lms/*/forum` | ⚠️ 可发评论 |
-
-域名：`yuketang.cn` 全系（`www` / `pro` / `changjiang`）。
+| 讨论区 | `/v2/web/lms/*/forum` | ✅ 可自动评论 |
 
 ## 2. 元素地图
 
 | 用途 | 选择器 |
 |---|---|
-| 任务点条目 | `div.leaf-item` |
+| 视频页容器 | `#video-box`（v2 视频页，木金 waitForElement 同款） |
+| 学习页任务点 | `.leaf-detail`（v2 网页版）+ `.leaf-title` 名称 |
+| 任务点类型图标 | `.iconfont.icon--shipin`（视频）/ `.icon--taolun1`（讨论） |
+| 任务点完成度 | `.study-content__container.__vue__` 的 `leaf_schedules[leaf.id] === 1` |
+| 直播任务点条目 | `div.leaf-item`（fullscreen 页） |
 | 任务点类型 | `.leaf-item-tag`（视频 / 作业 / 讨论 / 图文） |
 | 已完成标记 | `[class*=yuanquangou]` |
-| 当前任务点 | `.leaf-item.is-active` |
 | 课件播放器 | `.detail-container video` |
 | 回顾页播放器 | `.xtplayer video` / `.video-container video` |
-| AI 数字人 | `.digital-human-video-element-selector` |
 | 播放器 Vue 实例 | `.xtplayer` 的 `__vue__` |
 
-## 3. 标准流程
+## 3. 标准流程（移植木金引擎）
 
-### 看课
-1. 找播放器：按上表顺序，最后退回「页面第一个 `duration > 0` 的 video」
-2. 倍速与音量**必须走 Vue 实例**，直接改 `media.playbackRate` 会被播放器重置：
-```js
-const vue = document.querySelector('.xtplayer')?.__vue__;
-vue.player.options.speed.value = 1.5;
-vue.player.options.volume.value = 0;
-vue.player.init();
-```
-3. 监听 `pause`，1.2 秒后续播
-4. `ended` 或进度 ≥ 99.5% → 切下一个任务点
-
-### 切节
-1. 取所有 `div.leaf-item`，找到 `.is-active` 的索引
-2. 向后找第一个「类型受支持且无 `yuanquangou`」的条目
-3. `next.click()`
-4. 页面出现「检测到异常脚本」类文案 → 立即停止
+### v2 自动连播（跨页状态机）
+1. 学习页：等 `.chapter-list` → 读 Vue `chapter_list` / `leaf_schedules` → 绑定 `.leaf-detail` 点击
+2. 点任务点 → 进入 `/v2/web/xcloud/video-student` → 等 `#video-box` → 2 秒
+3. `v2_watch`：`.xtplayer.__vue__.player.options.speed/volume` → `player.init()` → 等 `video` → **`currentTime = 1`** → `play()`
+4. `onpause` 1 秒后自动续播；`onended` → `goNext=true` → 3 秒后 `location.href = 学习页`
+5. 学习页引擎 `getNext()`：从当前索引向后找第一个 `.icon--shipin`/`.icon--taolun1` 且 `leaf_schedules !== 1` 的任务点 → 点击
+6. 状态存 sessionStorage，导航后 `resumeIfNeeded()` 自动续跑——点一次挂完整门课
 
 ### 实时题
 1. 拦截 WebSocket：`fetchtimeline` 取时间线、`unlockproblem` 取解锁题目

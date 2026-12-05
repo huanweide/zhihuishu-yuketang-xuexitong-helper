@@ -1,5 +1,20 @@
 # 更新日志
 
+## 1.0.14 (2026-12-05)
+
+雨课堂看课引擎**完整移植木金网课助手（OCS 4.16.3）**，打通 v2 网页版全链路自动连播。
+
+对照其源码逐函数移植（源码行号见注释）：
+
+- `v2_watch`（原 L19996）：Vue 播放器设倍速/音量 + `player.init()` → 等 `video` → **`currentTime = 1`** 触发状态刷新 → `onpause` 1 秒后续播 → `onended` 结束回调
+- `playMedia`（原 L8197）：播放失败分类——自动播放被浏览器拦截时提示「点击页面任意位置」并自动重试
+- 自动下一节链路（原 L19660-19806）：学习页读 `.study-content__container.__vue__` 的 `chapter_list` + `leaf_schedules`，展开为任务点列表；`.leaf-detail` 点击记录进度；`getNext()` 按 `.icon--shipin` / `.icon--taolun1` 找下一个未完成视频/讨论
+- **跨页状态机**：进度（当前任务点、来源页地址、goNext）写 sessionStorage，页面导航 / SPA 路由变化后自动续跑——木金「点一次挂完整门课」的核心机制
+- 视频页流程：等 `#video-box` → 2 秒 → v2_watch → 播完 goNext → 3 秒后跳回学习页 → 引擎点下一个
+- 讨论页：随机取一条已有评论自动回复后进入下一节（木金 random 模式）
+- 直播页（lesson/fullscreen）与课堂回顾页保留原有逻辑，live 页倍速改为 Vue 优先 + 直改双保险
+- verify.js 新增 7 条契约锁定移植实现（#video-box / leaf-detail / leaf_schedules / currentTime=1 / resumeIfNeeded 等）
+
 ## 1.0.13 (2026-12-05)
 
 雨课堂工具条图标改 SVG，修复「只有 4 个按钮」。

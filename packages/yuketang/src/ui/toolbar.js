@@ -92,6 +92,8 @@ export function installToolbar() {
   // 初始激活态
   if (ui.config.notifyProblems) bar.querySelector('#ykt-btn-bell')?.classList.add('active');
   ui.updateAutoAnswerBtn();
+  // 跨页续跑后按钮保持激活态
+  if (yktWatch.isRunning()) bar.querySelector('#ykt-btn-watch')?.classList.add('active');
 
   // 自动看课：开/关（默认 1.5×、静音）
   bar.querySelector('#ykt-btn-watch')?.addEventListener('click', () => {

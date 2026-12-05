@@ -81,6 +81,13 @@ const CONTRACTS = {
       ['xtplayer video', '课堂回顾页播放器选择器'],
       ['ykt-helper-sentinel', '存活哨兵（脚本注入后立即可见）'],
       ['[雨课堂助手][ERR]', '模块异常隔离日志'],
+      ['#video-box', 'v2 视频页容器（对齐木金 waitForElement）'],
+      ['leaf-detail', '学习页任务点条目（对齐木金 getNext）'],
+      ['leaf_schedules', '任务点完成度数据（Vue chapter_list）'],
+      ['icon--shipin', '视频类型任务点图标判定'],
+      ['currentTime = 1', 'v2_watch 播放器状态刷新（木金原样）'],
+      ['resumeIfNeeded', '跨页面导航自动续跑（sessionStorage）'],
+      ['user didn\'t interact', '自动播放被拦时的点击引导（playMedia 移植）'],
     ],
     should: [
       ['digital-human', 'AI 数字人视频兼容'],

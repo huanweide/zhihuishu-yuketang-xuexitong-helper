@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Rui · 瑞的网课助手（雨课堂）
 // @namespace    https://github.com/ZaytsevZY/yuketang-helper-auto
-// @version      1.22.6
+// @version      1.22.7
 // @description  课堂习题提示，AI解答习题
 // @license      MIT
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=yuketang.cn
@@ -2775,7 +2775,7 @@
     }
   }
   var tpl$2 = '<div id="ykt-problem-list-panel" class="ykt-panel">\n  <div class="panel-header">\n    <h3>课堂习题列表</h3>\n    <span class="close-btn" id="ykt-problem-list-close"><i class="ico">×</i></span>\n  </div>\n\n  <div class="panel-body">\n    <div id="ykt-problem-list" class="problem-list">\n      \x3c!-- 由 problem-list.js 动态填充：\n           .problem-row\n             .problem-title\n             .problem-meta\n             .problem-actions (查看 / AI解答 / 已作答) --\x3e\n    </div>\n  </div>\n</div>\n';
-  function sleep(ms) {
+  function sleep$1(ms) {
     return new Promise(r => setTimeout(r, Math.max(0, ms | 0)));
   }
   function calcAutoWaitMs() {
@@ -2903,7 +2903,7 @@
       const ms = typeof waitMs === "number" ? Math.max(0, waitMs) : calcAutoWaitMs();
       if (ms > 0) {
         const guard = typeof endTime === "number" ? Math.max(0, endTime - Date.now() - 80) : ms;
-        await sleep(Math.min(ms, guard));
+        await sleep$1(Math.min(ms, guard));
       }
     }
     const now = Date.now();
@@ -4841,55 +4841,88 @@
     gm.addStyle(css);
   }
   // src/watch/ykt-watch.js
-  // 自动看课：播放 / 静音 / 倍速 / 播完切下一个任务点
+  // 看课引擎 —— 后端逻辑完整移植木金网课助手（OCS 4.16.3 打包版）的雨课堂实现：
+  //   v2_watch   (原 L19996)：Vue 设倍速/音量 → currentTime=1 → onpause 续播 → onended 回调
+  //   playMedia  (原 L8197 )：播放失败分类处理（用户未交互 → 提示点击后重试）
+  //   自动下一节 (原 L19660)：学习页读 Vue chapter_list + leaf_schedules → .leaf-detail
+  //                          视频页播完 → 跳回学习页 → 找下一个未完成视频/讨论 → 点击
+  // 状态用 sessionStorage 保存，跨页面导航（含 SPA push）自动续跑——这是木金能
+  // 「一键挂完整门课」而我们原来不行的根本原因。
   
-  // 只做四件事，不改平台网络层：
-  //   1. 找 .detail-container video 并播放
-  //   2. 静音 + 设定倍速
-  //   3. 被暂停时自动续播（平台弹题、切 tab 都会 pause）
-  //   4. 播完找下一个未完成的 leaf-item 并点进去
-  
-  // 切节用的是合成点击（next.click()），雨课堂目前没有公开证据表明做 isTrusted 检查。
-  // 如果页面上出现「检测到异常」类文案，本模块会自动停手并提示。
-    const state = {
+  // 页面分流：
+  //   A. v2 学习页   /v2/web/studentLog 或 /pro/lms/*/*/studycontent
+  //   B. v2 视频页   /v2/web/xcloud/video-student
+  //   C. 直播上课页  /lesson/fullscreen/v3/*
+  //   D. 课堂回顾    /v2/web/student-lesson-report/*
+    const SS_KEY = "rui_ykt_watch_state";
+  const state = {
     running: false,
     timer: null,
-    rate: 1,
+    routeTimer: null,
+    rate: 1.5,
     mute: true,
     endedHandled: false,
     blocked: false,
     currentVideo: null,
-    optionsApplied: false
+    optionsApplied: false,
+    // 木金同款跨页状态
+    auto: false,
+    goNext: false,
+    currentLeafIndex: -1,
+    currentStudyUrl: "",
+    watchToken: 0
   };
   const DETECT_PAT = /检测到异常脚本|请关闭插件|异常脚本|检测到作弊/;
   function log(...a) {
     console.log("[Rui助手][看课]", ...a);
   }
-  function getVideo() {
-    // 雨课堂的播放器容器随页面类型变化：
-    //   普通课件       .detail-container video
-    //   课堂回顾       .xtplayer / .video-container（路径 /v2/web/student-lesson-report/…）
-    //   AI 数字人      .digital-human-video-element-selector
-    // 精确选择器都落空时，退回「页面里第一个有有效时长的 video」，
-    // 避免改版或新页面类型直接判成「没有视频」。
-    const direct = document.querySelector(".detail-container video, .xtplayer video, .video-container video, " + ".digital-human-video-element-selector video, video.digital-human-video-element-selector");
-    if (direct) return direct;
-    const all = Array.from(document.querySelectorAll("video"));
-    return all.find(v => Number.isFinite(v.duration) && v.duration > 0) || null;
+  function sleep(ms) {
+    return new Promise(r => setTimeout(r, ms));
   }
-  function getJobs() {
-    return Array.from(document.querySelectorAll("div.leaf-item"));
-  }
-  function getNextJob() {
-    const jobs = getJobs();
-    const idx = jobs.findIndex(j => j.classList.contains("is-active"));
-    return jobs.find((j, i) => {
-      if (i <= idx) return false;
-      const tag = (j.querySelector(".leaf-item-tag")?.textContent || "").trim();
-      const supported = [ "视频", "作业", "讨论", "图文" ].includes(tag);
-      const finished = !!j.querySelector("[class*=yuanquangou]");
-      return supported && !finished;
+  /** 木金 waitForElement 同款：轮询直到出现或超时（超时返回 null，不抛错） */  function waitForElement(selector, timeoutSeconds = 10, root = document) {
+    return new Promise(resolve => {
+      const started = Date.now();
+      const timer = setInterval(() => {
+        const el = typeof selector === "function" ? selector() : root.querySelector(selector);
+        if (el) {
+          clearInterval(timer);
+          resolve(el);
+        } else if (Date.now() - started > timeoutSeconds * 1e3) {
+          clearInterval(timer);
+          resolve(null);
+        }
+      }, 300);
     });
+  }
+  /* ================= 跨页状态（sessionStorage） ================= */  function loadPersisted() {
+    try {
+      return JSON.parse(sessionStorage.getItem(SS_KEY) || "null") || {};
+    } catch (e) {
+      return {};
+    }
+  }
+  function persist() {
+    try {
+      sessionStorage.setItem(SS_KEY, JSON.stringify({
+        auto: state.auto,
+        goNext: state.goNext,
+        currentLeafIndex: state.currentLeafIndex,
+        currentStudyUrl: state.currentStudyUrl,
+        rate: state.rate,
+        mute: state.mute
+      }));
+    } catch (e) {
+      /* 忽略 */}
+  }
+  /* ================= 页面类型 ================= */  function pageType() {
+    const p = location.pathname;
+    if (/student-lesson-report/.test(p)) return "report";
+    if (/lesson\/fullscreen\/v3/.test(p)) return "live";
+    if (/xcloud\/video-student/.test(p)) return "video";
+    if (/studentLog/.test(p)) return "studentLog";
+    if (/studycontent/.test(p)) return "study";
+    if (/lms\/.*\/forum/.test(p)) return "forum";
+    return "other";
   }
   function pageBlocked() {
     try {
@@ -4904,37 +4937,247 @@
       window.dispatchEvent(new CustomEvent("rui-watch-status", {
         detail: msg
       }));
-    } catch (e) {/* 忽略 */}
+    } catch (e) {
+      /* 忽略 */}
     log(msg);
   }
-  /**
-   * 设置倍速与音量。
-   *
-   * 关键：雨课堂播放器会重置直接写上去的 media.playbackRate，
-   * 必须改它自己的 Vue 实例（.xtplayer.__vue__.player.options），再 init() 生效。
-   * 拿不到实例时退回直接改 media 属性。
-   */  function applyPlayerOptions(v) {
-    const rate = state.rate;
-    const vol = state.mute ? 0 : 1;
-    try {
-      const vue = document.querySelector(".xtplayer")?.__vue__;
-      if (vue && vue.player && vue.player.options) {
-        vue.player.options.speed.value = Number(rate);
-        vue.player.options.volume.value = vol;
-        if (typeof vue.player.init === "function") vue.player.init();
-        return true;
+  /* ================= playMedia（移植 L8197） ================= */  async function playMedia(playFunction) {
+    const tryPlay = () => new Promise((resolve, reject) => {
+      try {
+        const res = playFunction();
+        if (res && res.then) res.then(resolve).catch(reject); else resolve();
+      } catch (err) {
+        reject(err);
       }
-    } catch (e) {/* 忽略，走兜底 */}
+    });
     try {
-      if (Math.abs(v.playbackRate - rate) > .01) v.playbackRate = rate;
-      if (state.mute) {
-        v.muted = true;
-        v.volume = 0;
+      await tryPlay();
+      return true;
+    } catch (err) {
+      const msg = String(err && err.message ? err.message : err);
+      if (msg.includes("user didn't interact with the document first")) {
+        // 自动播放被浏览器的用户交互策略拦截：提示用户点一下页面，点击后自动重试
+        setStatus("浏览器要求先点击页面一次才能自动播放，点击任意位置后继续");
+        const retry = () => {
+          document.removeEventListener("click", retry, true);
+          tryPlay().catch(() => {});
+        };
+        document.addEventListener("click", retry, true);
+        return false;
       }
-    } catch (e) {/* 忽略 */}
-    return false;
+      if (msg.includes("no supported sources")) setStatus("当前视频无法播放（没有可用音源）"); else setStatus("播放出现问题：" + msg.slice(0, 80));
+      return false;
+    }
   }
-  /** 挂 pause 事件（比 2 秒轮询更及时），只挂一次 */  function bindPause(v) {
+  /* ================= v2_watch（移植 L19996） ================= */  async function v2Watch(rate, mute) {
+    const token = ++state.watchToken;
+    const set = async () => {
+      await sleep(1e3);
+      const isDigitalHuman = !!document.querySelector(".digital-human-video-element-selector");
+      if (isDigitalHuman) 
+      // 木金：AI 学伴视频需在学习内容中进入，成绩单入口直接报错。
+      // 我们不中断流程：提示后交给调用方跳过本节。
+      throw new Error("AI学伴视频请在学习内容中进入，本节跳过");
+      // 木金主路径：Vue 播放器实例设倍速/音量（直改 media 会被播放器重置）
+            try {
+        const vue = document.querySelector(".xtplayer") && document.querySelector(".xtplayer").__vue__;
+        if (vue && vue.player && vue.player.options) {
+          vue.player.options.speed.value = parseFloat(String(rate));
+          vue.player.options.volume.value = mute ? 0 : 1;
+          if (typeof vue.player.init === "function") vue.player.init();
+        } else {
+          const direct = document.querySelector("video");
+          if (direct) {
+            direct.playbackRate = Number(rate) || 1;
+            direct.muted = !!mute;
+            direct.volume = mute ? 0 : 1;
+          }
+        }
+      } catch (e) {
+        /* Vue 不在就走下面的 media 兜底 */}
+      const media = await waitForElement("video", 10);
+      if (!media) throw new Error("video not found!");
+      await sleep(1e3);
+      state.currentVideo = media;
+      // 木金原样：跳到第 1 秒，触发播放器状态刷新与进度上报
+            try {
+        media.currentTime = 1;
+      } catch (e) {
+        /* 忽略 */}
+      return media;
+    };
+    setStatus("开始播放");
+    const video = await set();
+    return new Promise(resolve => {
+      playMedia(() => video.play());
+      video.onpause = async () => {
+        if (token !== state.watchToken) return;
+ // 已换片/已停止
+                if (!video.ended) {
+          await sleep(1e3);
+          if (token === state.watchToken && !video.ended) video.play().catch(() => {});
+        }
+      };
+      video.onended = () => {
+        if (token === state.watchToken) resolve();
+      };
+    });
+  }
+  /* ================= 学习页任务点引擎（移植 L19718-19806） ================= */  function bindStudyPageEngine() {
+    return (async () => {
+      // 木金：studentLog 页先点开内容 tab
+      if (pageType() === "studentLog") {
+        const tab = await waitForElement("#tab-content", 8);
+        if (tab) tab.click();
+        setStatus("已进入学习页，等待课程内容加载");
+        return;
+      }
+      // studycontent 页：读 Vue 数据，绑定任务点
+            await waitForElement(".chapter-list", 10);
+      await sleep(2e3);
+      const container = document.querySelector(".study-content__container");
+      const vueData = container && container.__vue__;
+      if (!vueData) {
+        setStatus("未读到课程数据（__vue__），请刷新页面重试");
+        return;
+      }
+      // 展开 chapter_list 成扁平 leaf_list（木金原样）
+            const chapterList = JSON.parse(JSON.stringify(vueData.chapter_list || []));
+      const leafSchedules = vueData.leaf_schedules || {};
+      const leafList = [];
+      while (chapterList.length > 0) {
+        const chapter = chapterList.shift();
+        if (!chapter) break;
+        while (chapter.section_leaf_list && chapter.section_leaf_list.length > 0) {
+          const leaf = chapter.section_leaf_list.shift();
+          if (!leaf) break;
+          if (leaf.leaf_list) leafList.push(...leaf.leaf_list); else leafList.push(leaf);
+        }
+      }
+      const leafs = Array.from(document.querySelectorAll(".leaf-detail"));
+      if (!leafs.length) {
+        setStatus("页面没有 .leaf-detail 任务点");
+        return;
+      }
+      const getJobName = el => el.querySelector(".leaf-title") && el.querySelector(".leaf-title").textContent || "未知章节";
+      // 用户手动点任务点：记录索引与学习页地址（木金原样）
+            leafs.forEach((leaf, index) => {
+        leaf.addEventListener("click", () => {
+          state.goNext = false;
+          state.currentLeafIndex = index;
+          state.currentStudyUrl = location.href;
+          persist();
+          setStatus("正在学习：" + getJobName(leaf));
+        });
+      });
+      const currentLeaf = leafs[state.currentLeafIndex];
+      if (currentLeaf) currentLeaf.scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+      });
+      const isLeafFinished = index => {
+        const leafId = leafList[index] && leafList[index].id;
+        if (!leafId) return false;
+        return leafSchedules[leafId] === 1;
+      };
+      // 木金 getNext：从当前往后找第一个 视频/讨论 且未完成的任务点
+            const getNext = () => {
+        let index = state.currentLeafIndex;
+        while (index + 1 < leafs.length) {
+          index++;
+          const el = leafs[index];
+          const supported = [ ".iconfont.icon--shipin", ".iconfont.icon--taolun1" ].some(sel => el.querySelector(sel));
+          if (supported && !isLeafFinished(index)) break;
+        }
+        return index < leafs.length ? leafs[index] : null;
+      };
+      const next = getNext();
+      if (!next) {
+        setStatus("检测到当前课程全部完成");
+        stop();
+        return;
+      }
+      if (state.goNext || state.currentLeafIndex === -1) {
+        // 自动进入下一节（木金是 5 秒确认弹窗，这里用 3 秒延迟 + toast）
+        const name = getJobName(next);
+        setStatus("3 秒后自动进入：" + name);
+        await sleep(3e3);
+        if (!state.running) return;
+        state.goNext = false;
+        state.currentLeafIndex = leafs.indexOf(next);
+        persist();
+        next.click();
+      } else setStatus("已就绪：点击任意任务点开始，之后自动连播");
+    })();
+  }
+  /* ================= 视频页流程 ================= */  async function runVideoPageFlow() {
+    // 木金：等 #video-box 或数字人容器，再等 2 秒
+    await waitForElement("#video-box, .digital-human-video-element-selector", 10);
+    await sleep(2e3);
+    if (!state.running) return;
+    try {
+      await v2Watch(state.rate, state.mute);
+    } catch (e) {
+      setStatus(String(e.message || e));
+    }
+    if (!state.running) return;
+    // 木金原样：播完 → goNext=true → 3 秒后跳回学习页，由学习页引擎点下一个
+        state.goNext = true;
+    persist();
+    setStatus("视频学习完成，即将自动进入下一节");
+    await sleep(3e3);
+    if (!state.running) return;
+    const back = state.currentStudyUrl;
+    if (back && back !== location.href) location.href = back; else 
+    // 没有记录来源页时，退回学习内容页让用户手动继续
+    setStatus("视频已完成。未记录学习页地址，请手动返回课程页");
+  }
+  /* ================= 讨论页（移植 L19690） ================= */  async function runForumFlow() {
+    const list = await waitForElement(".new_discuss_list", 8);
+    const textarea = await waitForElement("textarea.el-textarea__inner", 8);
+    if (!list || !textarea) {
+      setStatus("讨论区元素加载失败，请刷新重试");
+      return;
+    }
+    const posts = Array.from(list.querySelectorAll(".cont_detail")).map(el => (el.textContent || "").trim()).filter(t => t);
+    if (!posts.length) {
+      setStatus("讨论区没有可参考的评论，跳过");
+      return;
+    }
+    // 随机取一条已有评论（木金 random 模式）
+        textarea.value = posts[Math.floor(Math.random() * posts.length)];
+    textarea.dispatchEvent(new Event("input", {
+      bubbles: true
+    }));
+    await sleep(1e3);
+    const submit = await waitForElement("button.submitComment", 6);
+    if (submit) {
+      submit.click();
+      setStatus("评论已提交，即将进入下一节");
+      state.goNext = true;
+      persist();
+      await sleep(3e3);
+      if (state.running && state.currentStudyUrl && state.currentStudyUrl !== location.href) location.href = state.currentStudyUrl;
+    } else setStatus("未找到评论提交按钮");
+  }
+  /* ================= 直播上课页（保留原 .leaf-item 逻辑） ================= */  function getVideo() {
+    return document.querySelector(".detail-container video, .xtplayer video, .video-container video, " + ".digital-human-video-element-selector video") || Array.from(document.querySelectorAll("video")).find(v => Number.isFinite(v.duration) && v.duration > 0) || null;
+  }
+  function getJobs() {
+    return Array.from(document.querySelectorAll("div.leaf-item"));
+  }
+  function getNextJob() {
+    const jobs = getJobs();
+    const idx = jobs.findIndex(j => j.classList.contains("is-active"));
+    return jobs.find((j, i) => {
+      if (i <= idx) return false;
+      const tag = j.querySelector(".leaf-item-tag") && j.querySelector(".leaf-item-tag").textContent || "";
+      const supported = [ "视频", "作业", "讨论", "图文" ].includes(tag.trim());
+      const finished = !!j.querySelector("[class*=yuanquangou]");
+      return supported && !finished;
+    }) || null;
+  }
+  function bindPause(v) {
     if (!v || v.__ruiWatchBound) return;
     v.__ruiWatchBound = true;
     v.addEventListener("pause", () => {
@@ -4944,27 +5187,10 @@
           const p = v.play();
           if (p && p.catch) p.catch(() => {});
         }
-      }, 1200);
+      }, 1e3);
     });
   }
-  function ensurePlaying(v) {
-    try {
-      if (state.mute) {
-        v.muted = true;
-        v.volume = 0;
-      }
-      // 首次或倍速偏离时才动播放器选项，避免每轮都 init()
-            if (!state.optionsApplied || Math.abs(v.playbackRate - state.rate) > .01) {
-        applyPlayerOptions(v);
-        state.optionsApplied = true;
-      }
-      if (v.paused && !v.ended) {
-        const p = v.play();
-        if (p && p.catch) p.catch(() => {});
-      }
-    } catch (e) {/* 忽略 */}
-  }
-  function tick() {
+  function tickLive() {
     if (!state.running) return;
     if (pageBlocked()) {
       state.blocked = true;
@@ -4974,86 +5200,181 @@
     }
     const v = getVideo();
     if (!v) {
-      setStatus("当前任务点没有视频，尝试切下一个…");
-      goNext();
+      const next = getNextJob();
+      if (next) {
+        setStatus("当前任务点没有视频，切下一个");
+        next.click();
+      } else setStatus("没有可播放的视频与任务点");
       return;
     }
-    // 播放器换片：旧元素脱离文档 → 重置本轮状态
-        if (state.currentVideo && state.currentVideo !== v && state.currentVideo.isConnected === false) {
-      setStatus("检测到视频切换，重新接管");
+    if (state.currentVideo && state.currentVideo !== v && state.currentVideo.isConnected === false) {
       state.endedHandled = false;
       state.optionsApplied = false;
     }
     state.currentVideo = v;
     bindPause(v);
+    // 倍速/音量：Vue 优先，直改兜底（live 页与 v2 页结构不同，双保险）
+        if (!state.optionsApplied || Math.abs(v.playbackRate - state.rate) > .01) {
+      try {
+        const el = document.querySelector(".xtplayer");
+        const vue = el && el.__vue__;
+        if (vue && vue.player && vue.player.options) {
+          vue.player.options.speed.value = parseFloat(String(state.rate));
+          vue.player.options.volume.value = state.mute ? 0 : 1;
+          if (typeof vue.player.init === "function") vue.player.init();
+        }
+      } catch (e) {
+        /* 忽略 */}
+      try {
+        v.muted = !!state.mute;
+        v.volume = state.mute ? 0 : 1;
+        if (Math.abs(v.playbackRate - state.rate) > .01) v.playbackRate = Number(state.rate) || 1;
+      } catch (e) {
+        /* 忽略 */}
+      state.optionsApplied = true;
+    }
     if (v.ended || v.duration && v.currentTime / v.duration >= .995) {
       if (!state.endedHandled) {
         state.endedHandled = true;
         setStatus("本节视频已播完，切换下一个任务点");
-        goNext();
+        const next = getNextJob();
+        if (next) {
+          state.endedHandled = false;
+          next.click();
+        } else {
+          setStatus("没有未完成的任务点了");
+          stop();
+        }
       }
       return;
     }
-    ensurePlaying(v);
-    const pct = v.duration ? Math.round(v.currentTime / v.duration * 100) : 0;
-    setStatus(`播放中 ${pct}% · ${state.rate}×`);
-  }
-  function goNext() {
-    const next = getNextJob();
-    if (!next) {
-      // 课堂回顾页没有 leaf-item 任务点列表，这里不能停：
-      // 用户手动切到下一段视频后，tick 里的「视频换片」检测会重新接管。
-      setStatus("没有未完成的任务点（可手动切下一节，脚本会继续接管）");
-      state.endedHandled = true;
-      return;
-    }
-    try {
-      next.click();
-      state.endedHandled = false;
-      setTimeout(() => {
-        if (state.running) setStatus("已切换，等待视频加载…");
-      }, 2500);
-    } catch (e) {
-      setStatus("切换任务点失败：" + e.message);
+    if (v.paused && !v.ended) {
+      const p = v.play();
+      if (p && p.catch) p.catch(() => {});
     }
   }
-  function start(rate = 1, mute = true) {
-    if (state.running) return;
+  /* ================= 课堂回顾页（只接管播放） ================= */  function tickReport() {
+    if (!state.running) return;
+    const v = getVideo();
+    if (!v) return;
+    bindPause(v);
+    if (!state.optionsApplied || Math.abs(v.playbackRate - state.rate) > .01) {
+      try {
+        v.muted = !!state.mute;
+        v.volume = state.mute ? 0 : 1;
+        v.playbackRate = Number(state.rate) || 1;
+      } catch (e) {
+        /* 忽略 */}
+      state.optionsApplied = true;
+    }
+    if (v.paused && !v.ended) {
+      const p = v.play();
+      if (p && p.catch) p.catch(() => {});
+    }
+  }
+  /* ================= 路由调度（SPA push 自动重入） ================= */  function route() {
+    if (!state.running) return;
+    const type = pageType();
+    if (type === "study" || type === "studentLog") bindStudyPageEngine(); else if (type === "video") runVideoPageFlow(); else if (type === "forum") runForumFlow(); else if (type === "live") {
+      if (!state.timer) {
+        state.timer = setInterval(tickLive, 2e3);
+        tickLive();
+      }
+    } else if (type === "report") if (!state.timer) {
+      state.timer = setInterval(tickReport, 2e3);
+      tickReport();
+    }
+  }
+  function startRouteWatcher() {
+    if (state.routeTimer) return;
+    let last = location.pathname;
+    state.routeTimer = setInterval(() => {
+      if (!state.running) return;
+      if (location.pathname !== last) {
+        last = location.pathname;
+        log("路由变化 →", last);
+        if (state.timer) {
+          clearInterval(state.timer);
+          state.timer = null;
+        }
+        state.endedHandled = false;
+        state.optionsApplied = false;
+        route();
+      }
+    }, 500);
+  }
+  /* ================= 对外 API ================= */  function start(rate = 1.5, mute = true) {
     state.running = true;
-    state.rate = Number(rate) || 1;
+    state.rate = Number(rate) || 1.5;
     state.mute = !!mute;
     state.endedHandled = false;
     state.blocked = false;
     state.currentVideo = null;
     state.optionsApplied = false;
-    setStatus("自动看课已启动");
-    state.timer = setInterval(tick, 2e3);
-    tick();
+    state.auto = true;
+    state.watchToken++;
+    // 首次启动且没有来源页：记录当前页（学习页场景）
+        if (!state.currentStudyUrl && /studycontent|studentLog/.test(location.pathname)) state.currentStudyUrl = location.href;
+    persist();
+    setStatus("自动看课已启动（" + state.rate + "× " + (state.mute ? "静音" : "有声") + "）");
+    route();
+    startRouteWatcher();
   }
   function stop() {
     state.running = false;
+    state.auto = false;
+    state.goNext = false;
+    state.watchToken++;
     if (state.timer) {
       clearInterval(state.timer);
       state.timer = null;
     }
+    if (state.routeTimer) {
+      clearInterval(state.routeTimer);
+      state.routeTimer = null;
+    }
+    persist();
+    setStatus("自动看课已停止");
   }
   function toggle(rate, mute) {
-    if (state.running) {
-      stop();
-      setStatus("自动看课已停止");
-    } else start(rate, mute);
+    if (state.running) stop(); else start(rate, mute);
     return state.running;
   }
   function isRunning() {
     return state.running;
   }
   function setRate(rate) {
-    state.rate = Number(rate) || 1;
+    state.rate = Number(rate) || 1.5;
     state.optionsApplied = false;
- // 下一轮重新下发播放器选项
-    }
+    persist();
+  }
   function setMute(m) {
     state.mute = !!m;
+    persist();
+  }
+  /**
+   * 页面加载时自动续跑：
+   * sessionStorage 里有 auto=true 就接着上次的进度继续——
+   * 这就是木金「点一次，挂完整门课」的机制。
+   */  function resumeIfNeeded() {
+    const saved = loadPersisted();
+    if (saved && saved.auto) {
+      state.running = true;
+      state.auto = true;
+      state.goNext = !!saved.goNext;
+      state.currentLeafIndex = Number.isFinite(saved.currentLeafIndex) ? saved.currentLeafIndex : -1;
+      state.currentStudyUrl = saved.currentStudyUrl || "";
+      state.rate = Number(saved.rate) || 1.5;
+      state.mute = saved.mute !== false;
+      state.endedHandled = false;
+      state.optionsApplied = false;
+      log("检测到上次会话，自动续跑");
+      setStatus("自动看课已恢复（" + state.rate + "× " + (state.mute ? "静音" : "有声") + "）");
+      route();
+      startRouteWatcher();
+      return true;
+    }
+    return false;
   }
   const yktWatch = {
     start: start,
@@ -5061,7 +5382,8 @@
     toggle: toggle,
     isRunning: isRunning,
     setRate: setRate,
-    setMute: setMute
+    setMute: setMute,
+    resumeIfNeeded: resumeIfNeeded
   };
   // src/ui/toolbar.js
   /**
@@ -5115,6 +5437,8 @@
     // 初始激活态
         if (ui.config.notifyProblems) bar.querySelector("#ykt-btn-bell")?.classList.add("active");
     ui.updateAutoAnswerBtn();
+    // 跨页续跑后按钮保持激活态
+        if (yktWatch.isRunning()) bar.querySelector("#ykt-btn-watch")?.classList.add("active");
     // 自动看课：开/关（默认 1.5×、静音）
         bar.querySelector("#ykt-btn-watch")?.addEventListener("click", () => {
       const btn = bar.querySelector("#ykt-btn-watch");
@@ -5295,6 +5619,8 @@
       safe("工具条", installToolbar);
       safe("自动作答轮询", () => actions.startAutoAnswerLoop());
       safe("课堂加载", () => actions.launchLessonHelper());
+      // 跨页续跑：上次开着自动看课，导航到新页面后自动接上（木金同款机制）
+            safe("看课续跑", () => yktWatch.resumeIfNeeded());
     });
   })();
 })();
