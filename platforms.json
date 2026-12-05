@@ -1,7 +1,7 @@
 {
   "name": "rui-course-assistant",
   "displayName": "Rui · 瑞的网课助手",
-  "version": "1.0.6",
+  "version": "1.0.8",
   "updated": "2026-12-01",
   "platforms": [
     {
@@ -137,7 +137,7 @@
   "unified": {
     "name": "Rui · 瑞的网课助手（三平台合一）",
     "userscript": "dist/rui-course-assistant.user.js",
-    "version": "1.0.6",
+    "version": "1.0.8",
     "note": "单文件版：29 条 @match 覆盖三平台，按域名分派，推荐只装这一个"
   }
 }

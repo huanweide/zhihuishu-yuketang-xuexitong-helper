@@ -22,7 +22,7 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
 const OUT = path.join(DIST, 'rui-course-assistant.user.js');
-const VERSION = '1.0.6';
+const VERSION = '1.0.8';
 const RAW_BASE =
   'https://cdn.jsdelivr.net/gh/huanweide/rui-course-assistant@main/dist/rui-course-assistant.user.js';
 
@@ -91,6 +91,40 @@ function main() {
 
     sections.push(
       '/* ================= ' + p.name + ' ================= */\n' +
+        'if (' + cond + ') {\n' +
+        '(function () {\n' +
+        clean +
+        '\n})();\n' +
+        '}\n'
+    );
+  }
+
+  // 附加工具型脚本：不占三平台能力矩阵，但同一个包带出去
+  const EXTRA = [
+    {
+      file: 'dist/rui-exam-export.user.js',
+      domains: ['xuetangx.com'],
+      label: '试卷导出（学堂在线）',
+    },
+  ];
+
+  for (const extra of EXTRA) {
+    const file = path.join(ROOT, extra.file);
+    if (!fs.existsSync(file)) continue;
+    const { header, body } = splitUserscript(stripBom(fs.readFileSync(file, 'utf8')));
+    const h = collect(header);
+
+    (h.match || []).forEach((v) => matches.add(v));
+    (h.grant || []).forEach((v) => {
+      if (v !== 'none') grants.add(v);
+    });
+    (h.connect || []).forEach((v) => connects.add(v));
+
+    const cond = extra.domains.map((d) => "isPlatform('" + d + "')").join(' || ');
+    const clean = body.replace(/\/\/#\s*sourceMappingURL=.*$/gm, '').trimEnd();
+
+    sections.push(
+      '/* ================= ' + extra.label + ' ================= */\n' +
         'if (' + cond + ') {\n' +
         '(function () {\n' +
         clean +
