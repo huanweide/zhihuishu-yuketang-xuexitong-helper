@@ -51,13 +51,24 @@ function main() {
   add('must', 'UserScript 头', !!header);
 
   const version = (header.match(/@version\s+(\S+)/) || [, ''])[1];
-  add('must', '版本号', version === '2.0.0', 'v' + (version || '未知'));
+  const buildSrc = fs.readFileSync(path.join(ROOT, 'scripts/rebrand-mujin.js'), 'utf8');
+  const expectVersion = (buildSrc.match(/const VERSION = '([^']+)'/) || [, ''])[1];
+  add('must', '版本号', version === expectVersion, 'v' + (version || '未知'));
 
   const name = (header.match(/@name\s+(.+)/) || [, ''])[1].trim();
-  add('must', '品牌名', /Rui|瑞的网课助手/.test(name), name);
+  add('must', '品牌名', /rei|rui|瑞的网课助手/i.test(name), name);
 
-  const matches = (header.match(/@match/g) || []).length;
-  add('must', '平台覆盖 @match', matches >= 30, matches + ' 条');
+  // 2.3.0 起平台收缩为三平台白名单（智慧树 / 学习通 / 雨课堂）
+  const matchLines = (header.match(/@match\s+\S+/g) || []).map((l) => l.replace(/@match\s+/, ''));
+  const keepMatches = [
+    '*://*.zhihuishu.com/*',
+    '*://*.hike-teaching-center.polymas.com/*',
+    '*://*.chaoxing.com/*',
+    '*://chaoxing.com/*',
+    '*://*.yuketang.cn/*',
+  ];
+  const matchesOk = matchLines.length === keepMatches.length && keepMatches.every((m) => matchLines.includes(m));
+  add('must', '平台收缩为三家 @match', matchesOk, matchLines.length + ' 条');
 
   add(
     'must',
@@ -85,6 +96,19 @@ function main() {
 
   // ---------- D. 我们的增量 ----------
   add('must', '打印 / 存 PDF', text.includes('rui-print-bar'), '');
+  add('must', '打印按钮顶层守卫（防 iframe 重复）', /__ruiPrintInstalled[\s\S]{0,200}window !== window\.top\) return/.test(text), '');
+  add('must', '首页平台列表收敛三家', text.includes('[CXProject, ZHSProject, YKTProject]'), '');
+  add('must', '平台异常自检', text.includes('rei-selfguard-tip'), '');
+  add('must', '单悬浮窗外壳', text.includes('rei-settings-btn'), '');
+  add('must', 'OCS 可整窗隐藏', text.includes('hidden: () => start_12'), '');
+  add('must', '设置窗口已减负', !text.includes('窗口显示连点'), '');
+  add('must', '主窗减负（考试区折叠）', text.includes('data-mjn3-fold'), '');
+  add(
+    'must',
+    '配置同步已隐藏',
+    /配置同步（已停用）[\s\S]{0,240}?hideInPanel: true/.test(text),
+    ''
+  );
   add('must', '品牌皮肤', text.includes('#FF8A3D'), '');
   add(
     'must',
@@ -92,11 +116,19 @@ function main() {
     !text.includes('#1890ff'),
     text.includes('#1890ff') ? '仍有 #1890ff 残留' : ''
   );
+  add(
+    'must',
+    '主窗配色统一',
+    !text.includes('#6366F1'),
+    text.includes('#6366F1') ? '仍有 #6366F1 残留' : ''
+  );
 
   // ---------- E. 无商业夹带 ----------
-  for (const host of ['bobo91', 'enncy.cn', 'icodef.com', 'zaizhexue.top']) {
+  // enncy.cn / icodef.com 是社区题库接口（用户自配），2.3.0 起刻意保留，不算商业域名
+  for (const host of ['bobo91', 'zaizhexue.top', 'dati.bobo91.com', 'wk.bobo91.com']) {
     add('must', '无商业域名 ' + host, !text.includes(host), '');
   }
+  add('must', '题库通道保留（社区题库 connect）', /@connect\s+enncy\.cn/.test(header), '');
 
   // ---------- F. 安全 ----------
   const safety = [

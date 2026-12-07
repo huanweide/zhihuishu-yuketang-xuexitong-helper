@@ -1,4 +1,4 @@
-# Rui · 瑞的网课助手
+﻿# Rui · 瑞的网课助手
 
 > 一个系统，三个平台，**一个文件**。装一次，打开谁家的课就自动认谁家。
 > 自动看课、课中弹题、作业与考试答题。只用前端能做的那部分，不碰登录、不碰验证码、不碰正式考试。
@@ -6,18 +6,18 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Tampermonkey](https://img.shields.io/badge/Tampermonkey-userscript-orange)](https://www.tampermonkey.net/)
 [![Platforms](https://img.shields.io/badge/platforms-3-blue)](#平台能力)
-[![Version](https://img.shields.io/badge/version-2.0.0-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.3.1-blue)](CHANGELOG.md)
 [![Verify](https://img.shields.io/badge/verify-89%20checks%20passing-brightgreen)](scripts/verify.js)
 
 ---
 
-## 一个文件，全平台
+## 一个文件，三个平台
 
 融合版 = **木金网课助手 4.16.3 的成熟后端**（实测可看课、可答题、可连播）+ 我们的品牌、暖橙皮肤、商业入口清理、打印入口。
 
-覆盖 30+ 站点：超星学习通 / 智慧树 / 知到 / 雨课堂 / 中国大学MOOC / 职教云 / 智慧职教 / 学堂在线 等。
+只做三家：超星学习通 / 知到智慧树 / 雨课堂。其余站点不注入、不运行（`@match` 白名单收缩，edu.cn/org.cn 泛域名全部移除）。
 
-**https://cdn.jsdelivr.net/gh/huanweide/rui-course-assistant@main/dist/rui-course-assistant.user.js**
+**https://cdn.jsdelivr.net/gh/huanweide/zhihuishu-yuketang-xuexitong-helper@master/dist/rui-course-assistant.user.js**
 
 > 内核源自木金 4.16.3（MIT），本仓库做了品牌替换、商业入口清理与视觉改造；付费题库入口已移除，题库可接自建 TikuAdapter。
 
@@ -68,13 +68,13 @@
 
 | 下载 |
 |---|
-| [rui-course-assistant.user.js](https://cdn.jsdelivr.net/gh/huanweide/rui-course-assistant@main/dist/rui-course-assistant.user.js) |
+| [rui-course-assistant.user.js](https://cdn.jsdelivr.net/gh/huanweide/zhihuishu-yuketang-xuexitong-helper@master/dist/rui-course-assistant.user.js) |
 
 点链接 → Tampermonkey 弹出安装页 → 点「安装」。
 
-按域名自动识别平台：打开谁家的课就只跑谁家的逻辑，30+ 站点共用同一个文件。
+按域名自动识别平台：打开谁家的课就只跑谁家的逻辑，三家平台共用同一个文件。
 
-> 打不开就用 [Releases](https://github.com/huanweide/rui-course-assistant/releases) 下载同名文件，直接拖进浏览器。
+> 打不开就用 [Releases](https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper/releases) 下载同名文件，直接拖进浏览器。
 
 ### 3. 打开网课页面
 

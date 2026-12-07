@@ -19,13 +19,14 @@ const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'packages/mujin/mujin-ocs.user.js');
 const OUT = path.join(ROOT, 'dist/rui-course-assistant.user.js');
 
-const VERSION = '2.0.0';
-const HOME = 'https://github.com/huanweide/rui-course-assistant';
+const VERSION = '2.3.1';
+const HOME = 'https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper';
 const RAW =
-  'https://cdn.jsdelivr.net/gh/huanweide/rui-course-assistant@main/dist/rui-course-assistant.user.js';
+  'https://cdn.jsdelivr.net/gh/huanweide/zhihuishu-yuketang-xuexitong-helper@master/dist/rui-course-assistant.user.js';
 
-let text = fs.readFileSync(SRC, 'utf8').replace(/^\uFEFF/, '');
+let text = fs.readFileSync(SRC, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
 const before = text.length;
+const report = [];
 
 /* ---------------- 1. 头部 ---------------- */
 const headerRe = /\/\/\s*==UserScript==[\s\S]*?\/\/\s*==\/UserScript==/;
@@ -47,13 +48,13 @@ function dropLine(h, key) {
     .join('\n');
 }
 
-header = setLine(header, 'name', 'Rui · 瑞的网课助手（全平台）');
+header = setLine(header, 'name', 'rei · 网课助手（智慧树 / 学习通 / 雨课堂）');
 header = setLine(header, 'namespace', HOME);
 header = setLine(header, 'version', VERSION);
 header = setLine(
   header,
   'description',
-  '一个文件覆盖超星学习通 / 智慧树 / 知到 / 雨课堂 / 中国大学MOOC / 职教云 / 智慧职教 等 30+ 站点：自动看课、自动答题、断点续播、倍速静音。内置打印/存 PDF。'
+  '智慧树 / 知到、超星学习通、雨课堂 三家网课平台的看课助手：自动连播、自动跳节、课中弹题作答、倍速静音。内置打印 / 存 PDF。'
 );
 header = setLine(header, 'author', 'huanweide（内核源自木金 4.16.3，MIT）');
 header = setLine(header, 'homepage', HOME);
@@ -61,14 +62,14 @@ header = setLine(header, 'source', HOME);
 header = setLine(header, 'updateURL', RAW);
 header = setLine(header, 'downloadURL', RAW);
 
-// 删除商业与追踪痕迹
+// 删除商业与追踪痕迹（enncy / icodef 是社区题库通道，保留给用户自配）
 header = dropLine(header, 'icon');
 header = dropLine(header, 'antifeature');
-for (const k of ['bobo91', 'enncy', 'icodef', 'zaizhexue']) {
+for (const k of ['bobo91', 'zaizhexue']) {
   header = dropLine(header, 'connect');
 }
-// 上一行 dropLine 会删掉所有 connect，这里把非商业的补回来
-const keepConnect = ['ocsjs.com', 'localhost', '127.0.0.1', '*'];
+// 上一行 dropLine 会删掉商业 connect，这里把非商业的补回来
+const keepConnect = ['enncy.cn', 'icodef.com', 'ocsjs.com', 'localhost', '127.0.0.1', '*'];
 for (const c of keepConnect) {
   if (!header.includes('@connect ' + c) && !header.includes('@connect\t' + c)) {
     header = header.replace(
@@ -78,10 +79,29 @@ for (const c of keepConnect) {
   }
 }
 
-text = text.replace(found[0], header);
+/* ---------------- 1.5 平台收缩：30+ → 三平台 ----------------
+ * 只保留 智慧树（zhihuishu.com / polymas.com）+ 学习通（chaoxing.com）+ 雨课堂（yuketang.cn）。
+ * 其余匹配（含 edu.cn / org.cn 泛域名）全部移除——
+ * OCS 内部按 URL 激活项目，不匹配 = 永不注入，收缩零风险。
+ */
+const KEEP_MATCH = [
+  '*://*.zhihuishu.com/*',
+  '*://*.hike-teaching-center.polymas.com/*',
+  '*://*.chaoxing.com/*',
+  '*://chaoxing.com/*',
+  '*://*.yuketang.cn/*',
+];
+{
+  const lines = header.split('\n');
+  const noMatch = lines.filter((l) => !/^\/\/\s*@match\b/.test(l.trim()));
+  const matchLines = KEEP_MATCH.map((m) => '// @match      \t\t\t\t' + m);
+  const gi = noMatch.findIndex((l) => /@grant/.test(l));
+  noMatch.splice(gi, 0, ...matchLines);
+  header = noMatch.join('\n');
+  report.push({ label: '平台收缩(30+→三平台)', count: 1 });
+}
 
-/* ---------------- 2. 文案与网络 ---------------- */
-const report = [];
+text = text.replace(found[0], header);
 
 // 版本检查：原接口无容错，失败会中断「更新」页渲染 → 改为纯本地返回
 const verRe =
@@ -91,10 +111,22 @@ text = text.replace(verRe, 'return { "last-version": "' + VERSION + '" };');
 report.push({ label: '版本检查改本地', count: verBefore === text ? 0 : 1 });
 
 const REPLACEMENTS = [
+  // 仓库地址统一：防御性替换——若上游混入别的仓库名/旧产物名，统一归到本仓库（长串先行）
+  [
+    'https://github.com/huanweide/rui-course-assistant@main/dist/rui-course-assistant.user.js',
+    'https://cdn.jsdelivr.net/gh/huanweide/zhihuishu-yuketang-xuexitong-helper@master/dist/rui-course-assistant.user.js',
+    'CDN 安装链接',
+  ],
+  [
+    'https://github.com/huanweide/rui-course-assistant',
+    'https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper',
+    '仓库地址统一',
+  ],
+  ['blob/main/README.md', 'blob/master/README.md', 'README 分支'],
   // 更新日志指向本仓库
   [
     'https://cdn.ocsjs.com/articles/ocs/changelog.md?t=',
-    'https://cdn.jsdelivr.net/gh/huanweide/rui-course-assistant@main/CHANGELOG.md?t=',
+    'https://cdn.jsdelivr.net/gh/huanweide/zhihuishu-yuketang-xuexitong-helper@master/CHANGELOG.md?t=',
     '更新日志改本仓库',
   ],
   // 官网 / 桌面软件
@@ -113,7 +145,7 @@ const REPLACEMENTS = [
   ],
   ['"🗨️交流群"', '"🐙 GitHub"', '交流群按钮'],
   ['"🏡官网教程"', '"📖 使用须知"', '官网教程按钮'],
-  ['<h3>木金网课助手强辅版</h3>', '<h3>Rui · 瑞的网课助手</h3>', '面板标题'],
+  ['<h3>木金网课助手强辅版</h3>', '<h3>rei · 网课助手</h3>', '面板标题'],
   ["'木金网课助手有新版本'", "'Rui 网课助手有新版本'", '更新通知标题'],
   // 付费/第三方题库推广
   [
@@ -136,6 +168,117 @@ const RUI_THEME = `
 :host, :root {
 	font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
 }
+/* ---- 窗口外壳：更轻的圆角与阴影 ---- */
+container-element {
+	border-radius: 12px !important;
+	border: 1px solid rgba(0,0,0,.06) !important;
+	box-shadow: 0 18px 48px -18px rgba(24,20,40,.4) !important;
+	overflow: hidden;
+}
+/* ---- 头部：品牌暖橙 ---- */
+header-element {
+	background: linear-gradient(135deg, #FF8A3D 0%, #FF5F6D 100%) !important;
+	color: #fff !important;
+	padding: 6px 8px 0 !important;
+	border-radius: 12px 12px 0 0 !important;
+}
+header-element .profile {
+	color: #fff !important;
+	font-weight: 700 !important;
+	font-size: 13px !important;
+	letter-spacing: .3px;
+	max-width: 160px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+header-element .dropdown-trigger-element {
+	color: #fff !important;
+	background: rgba(255,255,255,.18) !important;
+	border: 1px solid rgba(255,255,255,.28) !important;
+	border-radius: 999px !important;
+	padding: 2px 10px !important;
+	text-decoration: none !important;
+	font-size: 12px;
+	line-height: 20px;
+}
+header-element .dropdown-trigger-element:hover {
+	background: rgba(255,255,255,.32) !important;
+}
+header-element .dropdown.active .dropdown-trigger-element {
+	background: #fff !important;
+	color: #E85D1F !important;
+}
+/* ---- 下拉浮层：必须显式给深色文字 ----
+ * 浮层挂在 header-element 内且白底，若不给 color 会继承 header 的白色
+ * → 白底白字隐形（v2.2.1「更多」菜单丢文字的根因） */
+header-element .dropdown-content {
+	background: #fff !important;
+	color: #333 !important;
+	border-radius: 10px !important;
+	box-shadow: 0 10px 28px rgba(0,0,0,.18) !important;
+	padding: 6px 8px !important;
+	border: 1px solid rgba(0,0,0,.06);
+}
+header-element .dropdown-content .dropdown-option {
+	color: #444 !important;
+	border-radius: 6px;
+	padding: 6px 10px !important;
+	font-size: 13px;
+	line-height: 20px;
+}
+header-element .dropdown-content .dropdown-option:hover {
+	background: #FFF1E6 !important;
+	color: #E85D1F !important;
+}
+header-element .dropdown-content .dropdown-option.active {
+	background: rgba(255,138,61,.12) !important;
+	color: #E85D1F !important;
+}
+header-element .switch {
+	color: #fff !important;
+	border-radius: 6px;
+}
+header-element .switch:hover {
+	background: rgba(255,255,255,.2) !important;
+}
+header-element .extra-menu-bar {
+	border-top: 1px solid rgba(255,255,255,.22) !important;
+	padding-top: 5px !important;
+}
+header-element .extra-menu-bar .script-panel-link {
+	border-radius: 999px !important;
+	border: 1px solid rgba(255,255,255,.4) !important;
+	background: rgba(255,255,255,.1) !important;
+	color: #fff !important;
+	padding: 2px 10px !important;
+	font-size: 12px;
+}
+header-element .extra-menu-bar .script-panel-link:hover {
+	background: rgba(255,255,255,.26) !important;
+}
+header-element .extra-menu-bar .script-panel-link.active {
+	background: #fff !important;
+	border-color: #fff !important;
+	color: #E85D1F !important;
+}
+/* ---- 正文 ---- */
+script-panel-element {
+	border-radius: 0 0 12px 12px !important;
+	padding: 0 10px 12px !important;
+}
+script-panel-element .script-panel-body {
+	padding: 2px 6px !important;
+}
+.notes {
+	border-radius: 8px !important;
+	background: #FFF6F0 !important;
+	border-left: 3px solid #FF8A3D !important;
+}
+.card {
+	border-radius: 10px !important;
+}
+/* ---- 控件 ---- */
 button,
 [class*="base-style-button"],
 [class*="base-style-active-form-control"] {
@@ -150,9 +293,8 @@ button:active,
 [class*="base-style-button"]:active {
 	transform: scale(.98);
 }
-.card {
-	border-radius: 10px !important;
-}
+.base-style-switch:checked { background: #FF8A3D !important; }
+/* ---- 滚动条 ---- */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb { background: rgba(0,0,0,.18); border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,.28); }
@@ -174,7 +316,428 @@ for (const [from, to, label] of REPLACEMENTS) {
 }
 report.push(...reportList);
 
-/* ---------------- 3. 末尾追加打印按钮 ---------------- */
+/* ---------------- 2.6 OCS 前端重构（结构级替换，不动后端逻辑） ----------------
+ * 目标：把原版「OCS-2.x + 一堆无用设置」的窗口，变成我们的助手设置层。
+ *   - 标题换成 rei · 网课助手
+ *   - 平台标签改成中文可读（智慧树 / 设置 / 更多）
+ *   - 顶部 6 个图标入口砍到 5 个纯文字（首页 / 看课 / 查题 / 设置 / 更新）
+ *   - 「窗口设置」里删掉字体大小、连点次数、大段说明，只留隐藏按钮
+ *   - 隐藏「软件配置同步」（桌面端功能，本仓库没有桌面端）
+ *   - methods 补一个 hidden()，供外壳脚本整窗隐藏
+ * 每一项都做命中校验：锚点没命中会在构建日志里标 MISS，避免静默失效。
+ */
+const UI_REBUILD = [
+  {
+    label: '平台列表收敛为三家',
+    from: '...[CXProject, ZHSProject, ZJYProject, IcveMoocProject, ICourseProject, YKTProject].map((project2) => {',
+    to: '...[CXProject, ZHSProject, YKTProject].map((project2) => {',
+  },
+  {
+    label: '窗口标题',
+    from: 'title: `OCS-${infos.script.version}`',
+    to: 'title: "rei · 网课助手"',
+  },
+  {
+    label: '平台标签中文化',
+    from:
+      'dropdown2.triggerElement = (0, utils_1.h)("div", { className: "dropdown-trigger-element" }, project2.name);',
+    to:
+      'dropdown2.triggerElement = (0, utils_1.h)("div", { className: "dropdown-trigger-element" }, ({ "知到智慧树": "智慧树", "通用": "设置", "后台": "更多" })[project2.name] || project2.name);',
+  },
+  {
+    label: '顶部入口精简',
+    from: `          await lib.$menu("🏠", { scriptPanelLink: CommonProject.scripts.guide });
+          if (currentStudyScript)
+            await lib.$menu("🖥️", { scriptPanelLink: currentStudyScript });
+          await lib.$menu("🔎", { scriptPanelLink: CommonProject.scripts.workResults });
+          await lib.$menu("⚙️", { scriptPanelLink: CommonProject.scripts.settings });
+          await lib.$menu("📥", { scriptPanelLink: BackgroundProject.scripts.update });
+          await lib.$menu("📄", { scriptPanelLink: BackgroundProject.scripts.console });`,
+    to: `          await lib.$menu("首页", { scriptPanelLink: CommonProject.scripts.guide });
+          if (currentStudyScript)
+            await lib.$menu("看课", { scriptPanelLink: currentStudyScript });
+          await lib.$menu("查题", { scriptPanelLink: CommonProject.scripts.workResults });
+          await lib.$menu("设置", { scriptPanelLink: CommonProject.scripts.settings });
+          await lib.$menu("更新", { scriptPanelLink: BackgroundProject.scripts.update });`,
+  },
+  {
+    label: '窗口设置去说明',
+    from: `      configs: {
+        notes: {
+          defaultValue: ui_12.$ui.notes([
+            [
+              "如果需要隐藏整个窗口，可以点击下方隐藏按钮，",
+              "隐藏后可以快速三击屏幕中的任意地方",
+              "来重新在鼠标位置显示窗口。"
+            ],
+            "窗口连续点击显示的次数可以自定义，默认为三次",
+            ["窗口快捷键列表：", "ctrl + o : 隐藏/打开 面板"]
+          ]).outerHTML
+        },
+        x: { defaultValue: window.innerWidth * 0.1 },`,
+    to: `      configs: {
+        x: { defaultValue: window.innerWidth * 0.1 },`,
+  },
+  {
+    label: '删字号/连点配置',
+    from: `        firstCloseAlert: {
+          defaultValue: true
+        },
+        fontsize: {
+          label: "字体大小（像素）",
+          attrs: { type: "number", min: 12, max: 24, step: 1 },
+          defaultValue: 14
+        },
+        switchPoint: {
+          label: "窗口显示连点（次数）",
+          attrs: {
+            type: "number",
+            min: 3,
+            max: 10,
+            step: 1,
+            title: "设置当连续点击屏幕 N 次时，可以进行面板的 隐藏/显示 切换，默认连续点击屏幕三下"
+          },
+          defaultValue: 3
+        }
+      },`,
+    to: `        firstCloseAlert: {
+          defaultValue: true
+        }
+      },`,
+  },
+  {
+    label: '固定字号与连点',
+    from: `            fontsize: RenderScript2.cfg.fontsize,
+            switchPoint: RenderScript2.cfg.switchPoint,`,
+    to: `            fontsize: 14,
+            switchPoint: 3,`,
+  },
+  {
+    label: '暴露 hidden()',
+    from:
+      '          pin: (script2) => start_12.$win === null || start_12.$win === void 0 ? void 0 : start_12.$win.pin(script2),',
+    to: `          pin: (script2) => start_12.$win === null || start_12.$win === void 0 ? void 0 : start_12.$win.pin(script2),
+          hidden: () => start_12.$win === null || start_12.$win === void 0 ? void 0 : start_12.$win.hidden(),`,
+  },
+  {
+    label: '隐藏提示简版',
+    from: `              content: ui_12.$ui.notes([
+                "隐藏脚本页面后，快速点击页面三下（可以在悬浮窗设置中调整次数）即可重新显示脚本。如果三下无效，可以尝试删除脚本重新安装。",
+                "请确认是否关闭。（此后不再显示此弹窗）"
+              ]),`,
+    to: `              content: ui_12.$ui.notes([
+                "隐藏后在任务面板点「设置」或按 Ctrl + O 可重新打开。",
+                "请确认是否关闭。（此后不再显示此弹窗）"
+              ]),`,
+  },
+  {
+    label: '设置页减负',
+    from: '        panel.body.replaceChildren((0, dom_12.h)("hr"), closeBtn);',
+    to: `        panel.body.replaceChildren(
+          (0, dom_12.h)("div", { className: "notes card", style: { margin: "8px 0", fontWeight: "600" } }, "rei · 网课助手"),
+          (0, dom_12.h)("div", { className: "secondary", style: { margin: "4px 0 10px" } }, "内核 OCS 4.16.3 · 自动看课 + 自动答题"),
+          closeBtn
+        );`,
+  },
+  {
+    label: '隐藏配置同步',
+    from: '        hideInPanel: lib.$gm.getInfos() === void 0,',
+    to: '        hideInPanel: true,',
+  },
+];
+
+/* ---------------- 2.7 主悬浮窗（木金队列面板）品牌化 ---------------- */
+const MJN3_REBUILD = [
+  ['linear-gradient(135deg,#6366F1,#8B5CF6)', 'linear-gradient(135deg,#FF8A3D,#FF5F6D)', '主窗渐变'],
+  ['#6366F1', '#FF8A3D', '主窗主色'],
+  ['#5558e6', '#F2741F', '主窗按钮态'],
+  ['rgba(99,102,241,.3)', 'rgba(255,138,61,.3)', '主窗加载圈'],
+  ['#e0e7ff', '#FFEDE0', '主窗浅底1'],
+  ['#c7d2fe', '#FFD8BF', '主窗浅底2'],
+  ['#a5b4fc', '#FFBE99', '主窗描边'],
+  ['#f0f2ff', '#FFF6F0', '主窗悬停'],
+  ['#f8f9ff', '#FFF9F5', '主窗条目底'],
+  ['#eef0ff', '#FFF2E8', '主窗条目悬停'],
+  ['#fafbff', '#FFFBF8', '主窗分组底'],
+  ['linear-gradient(135deg,#0ea5e9,#14b8a6)', 'linear-gradient(135deg,#FF8A3D,#FF5F6D)', '更新卡头'],
+];
+
+for (const r of UI_REBUILD) {
+  const count = r.from ? text.split(r.from).length - 1 : 0;
+  if (r.from && count > 0) text = text.split(r.from).join(r.to);
+  report.push({ label: r.label, count, miss: count === 0 });
+}
+for (const [from, to, label] of MJN3_REBUILD) {
+  const count = text.split(from).length - 1;
+  if (count > 0) text = text.split(from).join(to);
+  report.push({ label, count });
+}
+
+/* 考试两块默认折叠（主窗先给最有用的课程 + 队列） */
+text = text.split(
+  `      <div class="mjn3-section">
+        <div class="mjn3-section-header">
+          <span>📘 考试列表</span>`
+).join(
+  `      <div class="mjn3-section folded" data-mjn3-fold>
+        <div class="mjn3-section-header">
+          <span>📘 考试列表</span>`
+);
+text = text.split(
+  `      <div class="mjn3-section">
+        <div class="mjn3-section-header">
+          <span>📌 考试队列</span>`
+).join(
+  `      <div class="mjn3-section folded" data-mjn3-fold>
+        <div class="mjn3-section-header">
+          <span>📌 考试队列</span>`
+);
+report.push({ label: '考试区默认折叠', count: text.split('data-mjn3-fold').length - 1 });
+
+const foldAnchor = `      panel.querySelectorAll('[data-a]').forEach(b => {`;
+if (text.includes(foldAnchor)) {
+  text = text.replace(
+    foldAnchor,
+    `      panel.querySelectorAll('[data-mjn3-fold] .mjn3-section-header').forEach(h => {
+        h.addEventListener('click', () => h.parentElement.classList.toggle('folded'));
+      });
+      panel.querySelectorAll('[data-a]').forEach(b => {`
+  );
+  report.push({ label: '折叠交互', count: 1 });
+} else {
+  report.push({ label: '折叠交互', count: 0, miss: true });
+}
+
+const spinAnchor = '@keyframes mjn3-spin { to { transform:rotate(360deg); } }';
+if (text.includes(spinAnchor)) {
+  text = text.replace(
+    spinAnchor,
+    spinAnchor +
+      `
+.mjn3-section[data-mjn3-fold] .mjn3-section-header { cursor:pointer; }
+.mjn3-section[data-mjn3-fold] .mjn3-section-header span:first-child::after { content:' ▸'; font-size:10px; color:#bbb; }
+.mjn3-section[data-mjn3-fold]:not(.folded) .mjn3-section-header span:first-child::after { content:' ▾'; }
+.mjn3-section.folded .mjn3-section-body,
+.mjn3-section.folded .mjn3-btn-row { display:none; }
+/* 关于 / 支持：从自研智慧树面板移植 */
+.mjn3-about { border-top:1px solid #f0f0f0; padding:0 10px 10px; font-size:11px; }
+.mjn3-about summary { cursor:pointer; padding:8px 0 6px; font-weight:600; color:#666; list-style:none; }
+.mjn3-about summary::-webkit-details-marker { display:none; }
+.mjn3-about summary::after { content:' ▾'; color:#bbb; }
+.mjn3-about[open] summary::after { content:' ▴'; }
+.mjn3-about .mjn3-about-head { margin:2px 0 6px; color:#8a6a58; font-size:11px; }
+.mjn3-about .mjn3-retri { font-weight:800; color:#E85D1F; margin-right:6px; letter-spacing:.4px; }
+.mjn3-about a { display:block; margin:5px 0; color:#E85D1F; text-decoration:none; }
+.mjn3-about a:hover { text-decoration:underline; }
+.mjn3-about .mjn3-sf { margin-top:8px; padding:8px 9px; border-radius:8px; background:#FFF7F1; border:1px solid #FFE2CF; }
+.mjn3-about .mjn3-sf-title { font-weight:700; color:#B4470F; margin-bottom:3px; }
+.mjn3-about .mjn3-sf-hint { color:#8a6a58; line-height:1.55; margin-bottom:6px; }
+.mjn3-about .mjn3-invite { margin-top:6px; width:100%; border:1px dashed #FFB98C; background:#fff; color:#B4470F; border-radius:6px; padding:5px 6px; cursor:pointer; font-size:11px; }
+.mjn3-about .mjn3-invite:hover { background:#FFF1E6; }`
+  );
+  report.push({ label: '折叠样式', count: 1 });
+} else {
+  report.push({ label: '折叠样式', count: 0, miss: true });
+}
+
+/* 主窗底部「关于 / 支持」：Star 仓库 + 硅基流动邀请码（移植自自研智慧树面板） */
+const aboutFrom = "      </div>`;\n\n      panel.querySelectorAll('[data-mjn3-fold]";
+const aboutTo = [
+  '      </div>',
+  '      <details class="mjn3-about">',
+  '        <summary>⭐ 关于 / 支持</summary>',
+  '        <div class="mjn3-about-head"><span class="mjn3-retri">ReTri</span><span>rei · 网课助手 · 永久免费</span></div>',
+  '        <a href="' + HOME + '" target="_blank" rel="noopener">⭐ 三平台总仓库 · 给个 Star</a>',
+  '        <a href="' + HOME + '/blob/master/README.md" target="_blank" rel="noopener">📖 使用须知（必读）</a>',
+  '        <div class="mjn3-sf">',
+  '          <div class="mjn3-sf-title">🔑 还没有 API Key？免费领硅基流动</div>',
+  '          <div class="mjn3-sf-hint">硅基流动是 DeepSeek / 大模型中转站，稳定且价格友好。用邀请链接注册，双方都有额度赠送。</div>',
+  '          <a href="https://cloud.siliconflow.cn/i/axOmWfWi" target="_blank" rel="noopener">🚀 点击注册（自动带入邀请码）</a>',
+  '          <button type="button" class="mjn3-invite" data-code="axOmWfWi" title="点击复制邀请码">邀请码 <b>axOmWfWi</b> · <span class="copy-tip">点击复制</span></button>',
+  '        </div>',
+  '      </details>`;',
+  '',
+  "      panel.querySelectorAll('[data-mjn3-fold]",
+].join('\n');
+if (text.includes(aboutFrom)) {
+  text = text.split(aboutFrom).join(aboutTo);
+  report.push({ label: '关于/邀请码入口', count: 1 });
+} else {
+  report.push({ label: '关于/邀请码入口', count: 0, miss: true });
+}
+
+const copyAnchor = '      document.body?.appendChild(panel);';
+if (text.includes(copyAnchor)) {
+  text = text.replace(
+    copyAnchor,
+    `      const inviteBtn = panel.querySelector('.mjn3-invite');
+      if (inviteBtn) {
+        inviteBtn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const code = inviteBtn.getAttribute('data-code') || '';
+          const tipEl = inviteBtn.querySelector('.copy-tip');
+          const done = () => {
+            if (tipEl) tipEl.textContent = '已复制';
+            setTimeout(() => { if (tipEl) tipEl.textContent = '点击复制'; }, 1600);
+          };
+          try {
+            await navigator.clipboard.writeText(code);
+            done();
+          } catch (err) {
+            try {
+              const ta = document.createElement('textarea');
+              ta.value = code;
+              ta.style.cssText = 'position:fixed;opacity:0';
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand('copy');
+              ta.remove();
+              done();
+            } catch (err2) { /* ignore */ }
+          }
+        });
+      }
+
+      document.body?.appendChild(panel);`
+  );
+  report.push({ label: '邀请码复制交互', count: 1 });
+} else {
+  report.push({ label: '邀请码复制交互', count: 0, miss: true });
+}
+
+/* ---------------- 3. 末尾追加：自检提示 + 打印按钮 ---------------- */
+const SELFGUARD_MODULE = `
+/* ================= rei 附加模块：平台异常自检 =================
+ * 独立 IIFE，只监听页面文案，不拦截、不修改任何业务逻辑。
+ * 命中平台风控提示时给出明确告知，避免用户在不知情下继续操作。
+ */
+(function () {
+  'use strict';
+  if (window.__reiSelfGuard) return;
+  window.__reiSelfGuard = true;
+
+  var PAT = /检测到异常脚本|请关闭插件|检测到作弊|异常脚本|禁止使用脚本/;
+  var notified = false;
+
+  function check() {
+    if (notified) return;
+    var t = document.body ? document.body.innerText : '';
+    if (!t || t.length > 300000) return;
+    if (!PAT.test(t)) return;
+
+    notified = true;
+    var tip = document.createElement('div');
+    tip.id = 'rei-selfguard-tip';
+    tip.innerHTML =
+      '<b>检测到平台异常提示</b><br>' +
+      '可能触发了风控检查。建议立即停止自动操作，手动完成剩余内容；' +
+      '如页面已被限制，刷新后重新进入。';
+    tip.style.cssText = [
+      'position:fixed', 'left:50%', 'top:20px', 'transform:translateX(-50%)',
+      'z-index:2147483647', 'max-width:420px', 'padding:14px 18px',
+      'border-radius:10px', 'background:#FDF2F2', 'border:1px solid #C0392B',
+      'color:#7a2a22',
+      'font:13px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif',
+      'box-shadow:0 8px 24px rgba(0,0,0,.18)'
+    ].join(';');
+    document.documentElement.appendChild(tip);
+    setTimeout(function () { tip.remove(); }, 15000);
+    console.warn('[rei 助手] 检测到平台异常提示，建议停止自动操作');
+  }
+
+  setInterval(check, 3000);
+})();
+`;
+
+const MERGE_UI_MODULE = `
+/* ================= rei 附加模块：单悬浮窗外壳 =================
+ * 目标：页面上只留「rei · 网课助手」一个悬浮窗。
+ *   1. 主窗（队列面板）出现后，把 OCS 设置窗口整窗隐藏（hidden）
+ *   2. 主窗头部加「设置」按钮，点一下展开 OCS 设置层，再点收起
+ *   3. 没有主窗的站点（如雨课堂）不隐藏，OCS 面板照常显示
+ * 只调用原脚本公开的 methods，不读取、不修改它内部状态。
+ */
+(function () {
+  'use strict';
+  if (window.__reiShell) return;
+  window.__reiShell = true;
+
+  var userOpened = false;
+  var autoHidden = false;
+  var restored = false;
+  var bootAt = Date.now();
+
+  function getApi() {
+    try {
+      var ocs = window.OCS;
+      return ocs && ocs.CommonProject && ocs.CommonProject.scripts &&
+        ocs.CommonProject.scripts.render && ocs.CommonProject.scripts.render.methods;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function addSettingsBtn() {
+    var actions = document.querySelector('.mjn3-panel .mjn3-header-actions');
+    if (!actions || actions.querySelector('#rei-settings-btn')) return;
+
+    var btn = document.createElement('button');
+    btn.id = 'rei-settings-btn';
+    btn.className = 'mjn3-home-btn';
+    btn.textContent = '设置';
+    btn.title = '打开 / 收起助手设置';
+    btn.style.background = '#fff';
+    btn.style.color = '#E85D1F';
+    btn.style.fontWeight = '700';
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var api = getApi();
+      if (!api) return;
+
+      if (!userOpened) {
+        if (typeof api.normal === 'function') api.normal();
+        try {
+          var s = window.OCS.CommonProject.scripts.settings;
+          if (s && typeof api.pin === 'function') api.pin(s);
+        } catch (err) { /* ignore */ }
+        userOpened = true;
+        autoHidden = false;
+        btn.textContent = '收起';
+      } else {
+        if (typeof api.hidden === 'function') api.hidden();
+        userOpened = false;
+        autoHidden = true;
+        btn.textContent = '设置';
+      }
+    });
+
+    actions.insertBefore(btn, actions.firstChild);
+  }
+
+  function tick() {
+    addSettingsBtn();
+    var api = getApi();
+    if (!api) return;
+
+    var hasMain = !!document.getElementById('mjn3-panel');
+    if (hasMain) {
+      // 主窗存在且用户没主动打开设置 → 整窗隐藏 OCS（只调一次，避免反复写存储）
+      if (!userOpened && !autoHidden && typeof api.hidden === 'function') {
+        api.hidden();
+        autoHidden = true;
+      }
+    } else if (!restored && Date.now() - bootAt > 4000) {
+      // 本站点没有主窗（如雨课堂）：把可能残留的隐藏态恢复成可见，避免整页无 UI
+      restored = true;
+      if (!userOpened && typeof api.normal === 'function') api.normal();
+    }
+  }
+
+  setInterval(tick, 1200);
+  tick();
+})();
+`;
+
 const PRINT_MODULE = `
 /* ================= Rui 附加模块：打印 / 存 PDF =================
  * 独立 IIFE，不读取、不修改上面任何代码。
@@ -183,6 +746,9 @@ const PRINT_MODULE = `
   'use strict';
   if (window.__ruiPrintInstalled) return;
   window.__ruiPrintInstalled = true;
+  /* 只在顶层 frame 挂按钮：学习通等平台视频页嵌套多层 iframe，
+   * 每层都会执行本模块，不加守卫会出现多个「打印 / 存 PDF」按钮 */
+  if (window !== window.top) return;
 
   var BRAND = 'linear-gradient(135deg,#FF8A3D,#FF5277)';
   var POS_KEY = 'rui_print_btn_pos';
@@ -299,7 +865,7 @@ const PRINT_MODULE = `
 })();
 `;
 
-text = text + '\n' + PRINT_MODULE;
+text = text + '\n' + MERGE_UI_MODULE + '\n' + SELFGUARD_MODULE + '\n' + PRINT_MODULE;
 
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, text, 'utf8');
