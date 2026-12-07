@@ -1,10 +1,10 @@
 // src/watch/ykt-watch.js
-// 看课引擎 —— 后端逻辑完整移植木金网课助手（OCS 4.16.3 打包版）的雨课堂实现：
+// 看课引擎 —— 后端逻辑完整移植上游打包版（OCS 4.16.3）的雨课堂实现：
 //   v2_watch   (原 L19996)：Vue 设倍速/音量 → currentTime=1 → onpause 续播 → onended 回调
 //   playMedia  (原 L8197 )：播放失败分类处理（用户未交互 → 提示点击后重试）
 //   自动下一节 (原 L19660)：学习页读 Vue chapter_list + leaf_schedules → .leaf-detail
 //                          视频页播完 → 跳回学习页 → 找下一个未完成视频/讨论 → 点击
-// 状态用 sessionStorage 保存，跨页面导航（含 SPA push）自动续跑——这是木金能
+// 状态用 sessionStorage 保存，跨页面导航（含 SPA push）自动续跑——这是上游能
 // 「一键挂完整门课」而我们原来不行的根本原因。
 //
 // 页面分流：
@@ -25,7 +25,7 @@ const state = {
   blocked: false,
   currentVideo: null,
   optionsApplied: false,
-  // 木金同款跨页状态
+  // 上游同款跨页状态
   auto: false,
   goNext: false,
   currentLeafIndex: -1,
@@ -46,7 +46,7 @@ function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
-/** 木金 waitForElement 同款：轮询直到出现或超时（超时返回 null，不抛错） */
+/** 上游 waitForElement 同款：轮询直到出现或超时（超时返回 null，不抛错） */
 function waitForElement(selector, timeoutSeconds = 10, root = document) {
   return new Promise((resolve) => {
     const started = Date.now();
@@ -170,11 +170,11 @@ async function v2Watch(rate, mute) {
     await sleep(1000);
     const isDigitalHuman = !!document.querySelector('.digital-human-video-element-selector');
     if (isDigitalHuman) {
-      // 木金：AI 学伴视频需在学习内容中进入，成绩单入口直接报错。
+      // 上游：AI 学伴视频需在学习内容中进入，成绩单入口直接报错。
       // 我们不中断流程：提示后交给调用方跳过本节。
       throw new Error('AI学伴视频请在学习内容中进入，本节跳过');
     }
-    // 木金主路径：Vue 播放器实例设倍速/音量（直改 media 会被播放器重置）
+    // 上游主路径：Vue 播放器实例设倍速/音量（直改 media 会被播放器重置）
     try {
       const vue = document.querySelector('.xtplayer') && document.querySelector('.xtplayer').__vue__;
       if (vue && vue.player && vue.player.options) {
@@ -196,7 +196,7 @@ async function v2Watch(rate, mute) {
     if (!media) throw new Error('video not found!');
     await sleep(1000);
     state.currentVideo = media;
-    // 木金原样：跳到第 1 秒，触发播放器状态刷新与进度上报
+    // 上游原样：跳到第 1 秒，触发播放器状态刷新与进度上报
     try {
       media.currentTime = 1;
     } catch (e) {
@@ -235,7 +235,7 @@ async function v2Watch(rate, mute) {
 
 function bindStudyPageEngine() {
   return (async () => {
-    // 木金：studentLog 页先点开内容 tab
+    // 上游：studentLog 页先点开内容 tab
     if (pageType() === 'studentLog') {
       const tab = await waitForElement('#tab-content', 8);
       if (tab) {
@@ -256,7 +256,7 @@ function bindStudyPageEngine() {
       return;
     }
 
-    // 展开 chapter_list 成扁平 leaf_list（木金原样）
+    // 展开 chapter_list 成扁平 leaf_list（上游原样）
     const chapterList = JSON.parse(JSON.stringify(vueData.chapter_list || []));
     const leafSchedules = vueData.leaf_schedules || {};
     const leafList = [];
@@ -280,7 +280,7 @@ function bindStudyPageEngine() {
     const getJobName = (el) =>
       (el.querySelector('.leaf-title') && el.querySelector('.leaf-title').textContent) || '未知章节';
 
-    // 用户手动点任务点：记录索引与学习页地址（木金原样）
+    // 用户手动点任务点：记录索引与学习页地址（上游原样）
     // 去重：route 可能多次进入本函数，重复绑定会让监听叠加
     if (!leafs[0].__ruiLeafBound) {
       leafs.forEach((leaf, index) => {
@@ -308,9 +308,9 @@ function bindStudyPageEngine() {
       return leafSchedules[leafId] === 1;
     };
 
-    // 木金 getNext：从当前往后找第一个 视频/讨论 且未完成的任务点
+    // 上游 getNext：从当前往后找第一个 视频/讨论 且未完成的任务点
     // 注意：必须用 found 标记，否则循环走完会返回最后一个（已完成的）任务点，
-    // 造成「反复点最后一节」的死循环——木金原实现没有这个保护。
+    // 造成「反复点最后一节」的死循环——上游原实现没有这个保护。
     const getNext = () => {
       let index = state.currentLeafIndex;
       let found = false;
@@ -381,7 +381,7 @@ async function runVideoPageFlow() {
     return;
   }
 
-  // 木金原样：播完 → goNext=true → 3 秒后跳回学习页，由学习页引擎点下一个
+  // 上游原样：播完 → goNext=true → 3 秒后跳回学习页，由学习页引擎点下一个
   state.goNext = true;
   persist();
   setStatus('视频学习完成，即将自动进入下一节');
@@ -411,7 +411,7 @@ async function runForumFlow() {
     setStatus('讨论区没有可参考的评论，跳过');
     return;
   }
-  // 随机取一条已有评论（木金 random 模式）
+  // 随机取一条已有评论（上游 random 模式）
   textarea.value = posts[Math.floor(Math.random() * posts.length)];
   textarea.dispatchEvent(new Event('input', { bubbles: true }));
   await sleep(1000);
@@ -706,7 +706,7 @@ export function setMute(m) {
 /**
  * 页面加载时自动续跑：
  * sessionStorage 里有 auto=true 就接着上次的进度继续——
- * 这就是木金「点一次，挂完整门课」的机制。
+ * 这就是上游「点一次，挂完整门课」的机制。
  */
 export function resumeIfNeeded() {
   const saved = loadPersisted();

@@ -1,14 +1,15 @@
 /**
- * rebrand-mujin.js —— 木金 4.16.3 完整复制 + 品牌替换 + 商业入口清理
+ * build-dist.js —— ReTri 网课助手产物构建
  *
- * 三层处理，全部是「字符串级替换」，不动任何函数结构：
- *   1. 头部：身份字段换成我们的；删除商业 @connect / @antifeature / @icon
- *   2. 文案：木金 / 官网 / 交流群 / 桌面软件 / 付费题库 → 换成我们的
- *   3. 网络：版本检查改本地返回（原接口无容错，失败会崩渲染）；
- *            更新日志改指向本仓库；仓库/字体 CDN 保留（功能依赖）
- *   4. 末尾追加独立「打印 / 存 PDF」按钮
+ * 底座（packages/base/base-ocs.user.js）已自带 ReTri 品牌与中性文案，
+ * 本脚本在其上做四层处理，全部是「字符串级替换」，不动任何函数结构：
+ *   1. 头部：身份字段定稿；删除商业 @connect / @antifeature / @icon
+ *   2. 文案：官网 / 交流群 / 桌面软件 / 付费题库 → 换成我们的
+ *   3. 网络：版本检查改本地返回（原实现无容错，失败会崩渲染）；
+ *            更新日志指向本仓库
+ *   4. 前端皮肤覆盖 + 界面重构 + 末尾追加独立「打印 / 存 PDF」等模块
  *
- * 输出：dist/rui-mujin.user.js
+ * 输出：dist/rui-course-assistant.user.js
  */
 'use strict';
 
@@ -16,10 +17,10 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const SRC = path.join(ROOT, 'packages/mujin/mujin-ocs.user.js');
+const SRC = path.join(ROOT, 'packages/base/base-ocs.user.js');
 const OUT = path.join(ROOT, 'dist/rui-course-assistant.user.js');
 
-const VERSION = '2.3.1';
+const VERSION = '2.4.0';
 const HOME = 'https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper';
 const RAW =
   'https://cdn.jsdelivr.net/gh/huanweide/zhihuishu-yuketang-xuexitong-helper@master/dist/rui-course-assistant.user.js';
@@ -48,15 +49,15 @@ function dropLine(h, key) {
     .join('\n');
 }
 
-header = setLine(header, 'name', 'rei · 网课助手（智慧树 / 学习通 / 雨课堂）');
+header = setLine(header, 'name', 'ReTri · 网课助手（智慧树 / 学习通 / 雨课堂）');
 header = setLine(header, 'namespace', HOME);
 header = setLine(header, 'version', VERSION);
 header = setLine(
   header,
   'description',
-  '智慧树 / 知到、超星学习通、雨课堂 三家网课平台的看课助手：自动连播、自动跳节、课中弹题作答、倍速静音。内置打印 / 存 PDF。'
+  'ReTri 网课助手：智慧树 / 知到、超星学习通、雨课堂 三家平台的看课助手。自动连播、自动跳节、课中弹题作答、LLM 答题与社区题库自配、倍速静音，内置打印 / 存 PDF。'
 );
-header = setLine(header, 'author', 'huanweide（内核源自木金 4.16.3，MIT）');
+header = setLine(header, 'author', 'huanweide（ReTri）');
 header = setLine(header, 'homepage', HOME);
 header = setLine(header, 'source', HOME);
 header = setLine(header, 'updateURL', RAW);
@@ -132,11 +133,6 @@ const REPLACEMENTS = [
   // 官网 / 桌面软件
   ['https://wk.bobo91.com', HOME, '官网链接'],
   ['"桌面软件"', '"GitHub"', '桌面软件按钮'],
-  // 品牌字
-  ['弹窗来自: 木金 ', '弹窗来自: Rui ', '弹窗署名'],
-  ['// Copyright (c) 2026 木金. All rights reserved.', '// Copyright (c) 2026 huanweide. MIT License. 内核源自木金 4.16.3。', '版权声明'],
-  ["'[木金队列v3]'", "'[Rui队列]'", '队列日志标签'],
-  ["'木金课程队列'", "'Rui 课程队列'", '通知标题'],
   // 教程与按钮
   [
     '"有疑问请访问下方交流群，进群后带截图进行反馈。"',
@@ -145,8 +141,6 @@ const REPLACEMENTS = [
   ],
   ['"🗨️交流群"', '"🐙 GitHub"', '交流群按钮'],
   ['"🏡官网教程"', '"📖 使用须知"', '官网教程按钮'],
-  ['<h3>木金网课助手强辅版</h3>', '<h3>rei · 网课助手</h3>', '面板标题'],
-  ["'木金网课助手有新版本'", "'Rui 网课助手有新版本'", '更新通知标题'],
   // 付费/第三方题库推广
   [
     '"⚠️ 手动搜题可使用官方题库的在线搜题功能： tk.enncy.cn "',
@@ -164,7 +158,7 @@ const REPLACEMENTS = [
 
 /* ---------------- 2.5 前端皮肤覆盖（注入到 STYLE 末尾） ---------------- */
 const RUI_THEME = `
-/* ================= Rui 主题覆盖（仅观感，不改逻辑） ================= */
+/* ================= ReTri 主题覆盖（仅观感，不改逻辑） ================= */
 :host, :root {
 	font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
 }
@@ -317,8 +311,8 @@ for (const [from, to, label] of REPLACEMENTS) {
 report.push(...reportList);
 
 /* ---------------- 2.6 OCS 前端重构（结构级替换，不动后端逻辑） ----------------
- * 目标：把原版「OCS-2.x + 一堆无用设置」的窗口，变成我们的助手设置层。
- *   - 标题换成 rei · 网课助手
+ * 目标：把原版「OCS-2.x + 一堆无用设置」的窗口，变成 ReTri 助手设置层。
+ *   - 标题换成 ReTri · 网课助手
  *   - 平台标签改成中文可读（智慧树 / 设置 / 更多）
  *   - 顶部 6 个图标入口砍到 5 个纯文字（首页 / 看课 / 查题 / 设置 / 更新）
  *   - 「窗口设置」里删掉字体大小、连点次数、大段说明，只留隐藏按钮
@@ -335,7 +329,7 @@ const UI_REBUILD = [
   {
     label: '窗口标题',
     from: 'title: `OCS-${infos.script.version}`',
-    to: 'title: "rei · 网课助手"',
+    to: 'title: "ReTri · 网课助手"',
   },
   {
     label: '平台标签中文化',
@@ -434,8 +428,8 @@ const UI_REBUILD = [
     label: '设置页减负',
     from: '        panel.body.replaceChildren((0, dom_12.h)("hr"), closeBtn);',
     to: `        panel.body.replaceChildren(
-          (0, dom_12.h)("div", { className: "notes card", style: { margin: "8px 0", fontWeight: "600" } }, "rei · 网课助手"),
-          (0, dom_12.h)("div", { className: "secondary", style: { margin: "4px 0 10px" } }, "内核 OCS 4.16.3 · 自动看课 + 自动答题"),
+          (0, dom_12.h)("div", { className: "notes card", style: { margin: "8px 0", fontWeight: "600" } }, "ReTri · 网课助手"),
+          (0, dom_12.h)("div", { className: "secondary", style: { margin: "4px 0 10px" } }, "ReTri 内核 · 自动看课 + 自动答题"),
           closeBtn
         );`,
   },
@@ -446,7 +440,7 @@ const UI_REBUILD = [
   },
 ];
 
-/* ---------------- 2.7 主悬浮窗（木金队列面板）品牌化 ---------------- */
+/* ---------------- 2.7 主悬浮窗（主队列面板）品牌化 ---------------- */
 const MJN3_REBUILD = [
   ['linear-gradient(135deg,#6366F1,#8B5CF6)', 'linear-gradient(135deg,#FF8A3D,#FF5F6D)', '主窗渐变'],
   ['#6366F1', '#FF8A3D', '主窗主色'],
@@ -546,7 +540,7 @@ const aboutTo = [
   '      </div>',
   '      <details class="mjn3-about">',
   '        <summary>⭐ 关于 / 支持</summary>',
-  '        <div class="mjn3-about-head"><span class="mjn3-retri">ReTri</span><span>rei · 网课助手 · 永久免费</span></div>',
+  '        <div class="mjn3-about-head"><span class="mjn3-retri">ReTri</span><span>ReTri 网课助手 · 永久免费</span></div>',
   '        <a href="' + HOME + '" target="_blank" rel="noopener">⭐ 三平台总仓库 · 给个 Star</a>',
   '        <a href="' + HOME + '/blob/master/README.md" target="_blank" rel="noopener">📖 使用须知（必读）</a>',
   '        <div class="mjn3-sf">',
@@ -607,7 +601,7 @@ if (text.includes(copyAnchor)) {
 
 /* ---------------- 3. 末尾追加：自检提示 + 打印按钮 ---------------- */
 const SELFGUARD_MODULE = `
-/* ================= rei 附加模块：平台异常自检 =================
+/* ================= ReTri 附加模块：平台异常自检 =================
  * 独立 IIFE，只监听页面文案，不拦截、不修改任何业务逻辑。
  * 命中平台风控提示时给出明确告知，避免用户在不知情下继续操作。
  */
@@ -650,8 +644,8 @@ const SELFGUARD_MODULE = `
 `;
 
 const MERGE_UI_MODULE = `
-/* ================= rei 附加模块：单悬浮窗外壳 =================
- * 目标：页面上只留「rei · 网课助手」一个悬浮窗。
+/* ================= ReTri 附加模块：单悬浮窗外壳 =================
+ * 目标：页面上只留「ReTri · 网课助手」一个悬浮窗。
  *   1. 主窗（队列面板）出现后，把 OCS 设置窗口整窗隐藏（hidden）
  *   2. 主窗头部加「设置」按钮，点一下展开 OCS 设置层，再点收起
  *   3. 没有主窗的站点（如雨课堂）不隐藏，OCS 面板照常显示
@@ -739,7 +733,7 @@ const MERGE_UI_MODULE = `
 `;
 
 const PRINT_MODULE = `
-/* ================= Rui 附加模块：打印 / 存 PDF =================
+/* ================= ReTri 附加模块：打印 / 存 PDF =================
  * 独立 IIFE，不读取、不修改上面任何代码。
  */
 (function () {
@@ -879,4 +873,4 @@ for (const r of report) {
 const kb = (Buffer.byteLength(text, 'utf8') / 1024).toFixed(1);
 console.log('\n输出：dist/rui-course-assistant.user.js  ' + kb + ' KB  v' + VERSION);
 console.log('剩余 bobo91 引用：' + (text.split('bobo91').length - 1));
-console.log('剩余 木金 引用：' + (text.split('木金').length - 1));
+console.log('底座品牌残留(木金/mujin)：' + (text.split('木金').length - 1 + text.split('mujin').length - 1));

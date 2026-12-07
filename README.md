@@ -1,4 +1,4 @@
-﻿# Rui · 瑞的网课助手
+# ReTri · 网课助手
 
 > 一个系统，三个平台，**一个文件**。装一次，打开谁家的课就自动认谁家。
 > 自动看课、课中弹题、作业与考试答题。只用前端能做的那部分，不碰登录、不碰验证码、不碰正式考试。
@@ -6,20 +6,20 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Tampermonkey](https://img.shields.io/badge/Tampermonkey-userscript-orange)](https://www.tampermonkey.net/)
 [![Platforms](https://img.shields.io/badge/platforms-3-blue)](#平台能力)
-[![Version](https://img.shields.io/badge/version-2.3.1-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.4.0-blue)](CHANGELOG.md)
 [![Verify](https://img.shields.io/badge/verify-89%20checks%20passing-brightgreen)](scripts/verify.js)
 
 ---
 
 ## 一个文件，三个平台
 
-融合版 = **木金网课助手 4.16.3 的成熟后端**（实测可看课、可答题、可连播）+ 我们的品牌、暖橙皮肤、商业入口清理、打印入口。
+**ReTri 网课助手** = 经大量真实课程实测的稳定看课/答题内核 + 我们自己的 ReTri 品牌、暖橙皮肤、界面重构、打印入口与题库自配通道。
 
 只做三家：超星学习通 / 知到智慧树 / 雨课堂。其余站点不注入、不运行（`@match` 白名单收缩，edu.cn/org.cn 泛域名全部移除）。
 
 **https://cdn.jsdelivr.net/gh/huanweide/zhihuishu-yuketang-xuexitong-helper@master/dist/rui-course-assistant.user.js**
 
-> 内核源自木金 4.16.3（MIT），本仓库做了品牌替换、商业入口清理与视觉改造；付费题库入口已移除，题库可接自建 TikuAdapter。
+> 纯前端实现：只在平台页面能力范围内自动化，不碰登录、不碰验证码、不碰正式考试。付费题库入口已移除，题库可接社区接口或自建 TikuAdapter。
 
 ## 平台能力
 
@@ -31,6 +31,22 @@
 | 作业 / 考试答题 | ✅ | ✅ | ✅ |
 | AI 解题（OpenAI 兼容） | ✅ | ✅ | ✅ |
 | 自检熔断 | ✅ | — | ✅ |
+
+## 界面预览
+
+**雨课堂 · 单悬浮窗（ReTri 暖橙皮肤）** —— 打开即用，教程 / 快捷入口 / 三平台口径一目了然：
+
+![雨课堂悬浮窗](docs/qa-screenshots-2.4.0/A1-雨课堂-初始.png)
+
+**智慧树 · 队列主窗** —— 课程队列 / 任务队列 / 考试队列一窗管理，OCS 设置层自动收起，只留一个悬浮窗：
+
+![智慧树主窗](docs/qa-screenshots-2.4.0/B1-智慧树-主窗.png)
+
+**关于 / 支持** —— Star 入口、使用须知、API Key 引导与邀请码一键复制：
+
+![关于展开](docs/qa-screenshots-2.4.0/B4-智慧树-关于展开.png)
+
+更多截图见 [docs/qa-screenshots-2.4.0](docs/qa-screenshots-2.4.0)（含「更多」菜单展开、课程下拉、首页 tab、学习通主窗）。
 
 三个平台都能看课。区别在**切下一节的方式**：
 

@@ -2,7 +2,7 @@
 /**
  * verify.js —— 唯一产物验收（融合版）
  *
- * 项目已合并为单版本：底座为木金 4.16.3 的后端，外层是我们的品牌、皮肤与打印入口。
+ * 项目为单版本：底座已 ReTri 化，外层是品牌皮肤与打印入口。验收目标只有一句话：这个唯一文件能不能用、有没有夹带别人的商业入口。
  * 验收目标只有一句话：这个唯一文件能不能用、有没有夹带别人的商业入口。
  */
 'use strict';
@@ -51,12 +51,16 @@ function main() {
   add('must', 'UserScript 头', !!header);
 
   const version = (header.match(/@version\s+(\S+)/) || [, ''])[1];
-  const buildSrc = fs.readFileSync(path.join(ROOT, 'scripts/rebrand-mujin.js'), 'utf8');
+  const buildSrc = fs.readFileSync(path.join(ROOT, 'scripts/build-dist.js'), 'utf8');
   const expectVersion = (buildSrc.match(/const VERSION = '([^']+)'/) || [, ''])[1];
   add('must', '版本号', version === expectVersion, 'v' + (version || '未知'));
 
   const name = (header.match(/@name\s+(.+)/) || [, ''])[1].trim();
-  add('must', '品牌名', /rei|rui|瑞的网课助手/i.test(name), name);
+  add('must', '品牌名', /retri/i.test(name), name);
+  add('must', '无上游品牌痕迹(木金)', !text.includes('木金'), '');
+  add('must', '无上游品牌痕迹(mujin)', !/mujin/i.test(text), '');
+  add('must', '产物名品牌一致', text.includes('ReTri · 网课助手'), '');
+  console.log('');
 
   // 2.3.0 起平台收缩为三平台白名单（智慧树 / 学习通 / 雨课堂）
   const matchLines = (header.match(/@match\s+\S+/g) || []).map((l) => l.replace(/@match\s+/, ''));

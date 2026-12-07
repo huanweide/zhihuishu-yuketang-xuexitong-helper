@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name       				木金网课助手|免费题库
+// @name       				ReTri 网课助手
 // @version    				4.16.3
-// @description				一键安装，一键使用，内置详细使用教程，支持手机和平板|免费题库|超星学习通|智慧树|知到|智慧职教|雨课堂|中国大学mooc|自动答题|自动刷课|自动答题||支持倍速|后台挂机，本脚本仅供个人研究学习使用，请勿用于非法用途，产生一切法律责任用户自行承担。具体的功能请查看脚本悬浮窗中的教程页面，木金官网 https://wk.bobo91.com。示，支持  【超星学习通】 【知到智慧树】 【职教云】 【智慧职教】 【中国大学MOOC】 等网课的学习，作业。具体的功能请查看脚本悬浮窗中的教程页面。
-// @author     				木金
+// @description				一键安装，一键使用，内置详细使用教程，支持手机和平板|免费题库|超星学习通|智慧树|知到|智慧职教|雨课堂|中国大学mooc|自动答题|自动刷课|自动答题||支持倍速|后台挂机，本脚本仅供个人研究学习使用，请勿用于非法用途，产生一切法律责任用户自行承担。具体的功能请查看脚本悬浮窗中的教程页面，示，支持  【超星学习通】 【知到智慧树】 【雨课堂】 等网课的学习，作业。具体的功能请查看脚本悬浮窗中的教程页面。
+// @author     				huanweide（ReTri）
 // @match      				*://*.zhihuishu.com/*
 // @match      				*://*.hike-teaching-center.polymas.com/*
 // @match      				*://*.chaoxing.com/*
@@ -2455,7 +2455,7 @@ var __publicField = (obj, key, value) => {
       this.classList.add(this.type);
       Object.assign(this.style, this.modalStyle || {});
       const profile = (0, dom_1$1.h)("div", {
-        innerText: this.profile || "弹窗来自: 木金 " + (((_a = tampermonkey_1.$gm.getInfos()) === null || _a === void 0 ? void 0 : _a.script.version) || ""),
+        innerText: this.profile || "弹窗来自: ReTri " + (((_a = tampermonkey_1.$gm.getInfos()) === null || _a === void 0 ? void 0 : _a.script.version) || ""),
         className: "modal-profile"
       });
       this._title.innerText = this.title;
@@ -21310,7 +21310,7 @@ const infos = GM_info;
   });
 })();
 
-// Copyright (c) 2026 木金. All rights reserved.
+// Copyright (c) 2026 huanweide. MIT License.
 // 未经作者许可，禁止复制、二次发布、倒卖或改名分发。
 // 本发布版为干净可审核的可读源码版，未做混淆、加密、自解密或动态执行包裹。
 
@@ -21358,7 +21358,7 @@ const infos = GM_info;
     TRANSITION_CD_MS: 1000,
     TASK_TOAST_MS: 2000,
     TOAST_DURATION_MS: 2000,
-    UPDATE_URL: 'https://wk.bobo91.com/mujin-course-queue.user.js',
+    UPDATE_URL: 'https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper',
     UPDATE_CHECK_MS: 86400000,
     UPDATE_SNOOZE_MS: 86400000,
     UPDATE_TIMEOUT: 8000,
@@ -21383,7 +21383,7 @@ const infos = GM_info;
   const log = (msg, lv) => {
     const level = lv ?? 'log';
     const method = console[level] ?? console.log;
-    method('[木金队列v3]', msg);
+    method('[ReTri队列]', msg);
   };
 
   function getUrlParam(name) {
@@ -24474,7 +24474,7 @@ const infos = GM_info;
           const mins = totalMs / 60000;
           clearState();
           UI.showAllDone(formatMinutes(mins));
-          try { GM_notification({ title: '木金课程队列', text: '全部课程已完成！', timeout: CFG.NOTIFY_TIMEOUT }); }
+          try { GM_notification({ title: 'ReTri 课程队列', text: '全部课程已完成！', timeout: CFG.NOTIFY_TIMEOUT }); }
           catch (_) { /* 通知失败 */ }
         }
         return;
@@ -24949,7 +24949,7 @@ const infos = GM_info;
       }
 
       panel.innerHTML = `<div class="mjn3-header">
-        <h3>木金网课助手强辅版</h3>
+        <h3>ReTri · 网课助手</h3>
         <div class="mjn3-header-actions">
           <button class="mjn3-home-btn" id="mjn3-course-home" title="回到账号首页">账号首页</button>
           <button class="mjn3-home-btn" id="mjn3-help" title="打开使用教程">使用教程</button>
@@ -25781,7 +25781,7 @@ const infos = GM_info;
       notice.addEventListener('click', e => e.stopPropagation());
       document.body.appendChild(notice);
 
-      try { GM_notification({ title: '木金网课助手有新版本', text: `${info.currentVersion} → ${info.latestVersion}`, timeout: CFG.NOTIFY_TIMEOUT }); }
+      try { GM_notification({ title: 'ReTri 网课助手有新版本', text: `${info.currentVersion} → ${info.latestVersion}`, timeout: CFG.NOTIFY_TIMEOUT }); }
       catch (_) { /* 通知失败 */ }
     },
 

@@ -28,7 +28,7 @@
 
 | 路线 | 代表项目 | 关键代码证据 | 检测面 |
 |---|---|---|---|
-| 油猴 DOM 注入 | YuketangGoodbye、木金(OCS)、zhihuishu-helper | 合成事件 `isTrusted=false` | 智慧树 Issue #4 实证弹窗拦截 |
+| 油猴 DOM 注入 | YuketangGoodbye、上游打包版(OCS)、zhihuishu-helper | 合成事件 `isTrusted=false` | 智慧树 Issue #4 实证弹窗拦截 |
 | 协议直调 | fuckZHS、zhidao-helper、Samueli924、RainDesk | 答案从接口 `result=='1'` 直接读；AES/WatchPoint/MD5 逆向 | 无输入层检测面，但服务端心跳/风控（403、antispider） |
 | CDP/浏览器自动化 | Autovisor、chaoxing-exam、CloakBrowser | `page.mouse.click()`，`isTrusted=true` | 过 isTrusted，行为分布仍在 |
 | OS 物理输入 | vibesurfer（XTest/libei，18★） | `xtest_fake_input`，硬件路径事件 | 理论天然过 isTrusted，工程验证极弱 |
@@ -76,7 +76,7 @@
 | `source-audit/02` | 通用框架四派源码对照（camoufox patch 逐文件） |
 | `source-audit/03` | 智慧树七仓交叉（WatchPoint 同源/seek 冲突/Turing 滑块共识） |
 | `source-audit/04` | 学习通七仓交叉（403 四根因/enc 签名一致/isTrusted 分层） |
-| `source-audit/05` | 木金 = OCS 打包产物 + 题库 API 分析 + 六层架构拆解 |
+| `source-audit/05` | 上游 = OCS 打包产物 + 题库 API 分析 + 六层架构拆解 |
 | `source-audit/README.md` | 子目录索引 |
 
 ## KNOWN-LIMITATION

@@ -127,7 +127,7 @@ function buildSentinel() {
     safe('工具条', installToolbar);
     safe('自动作答轮询', () => actions.startAutoAnswerLoop());
     safe('课堂加载', () => actions.launchLessonHelper());
-    // 跨页续跑：上次开着自动看课，导航到新页面后自动接上（木金同款机制）
+    // 跨页续跑：上次开着自动看课，导航到新页面后自动接上（上游同款机制）
     safe('看课续跑', () => yktWatch.resumeIfNeeded());
   });
 })();

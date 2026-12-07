@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name        rei · 网课助手（智慧树 / 学习通 / 雨课堂）
-// @version     2.3.1
-// @description 智慧树 / 知到、超星学习通、雨课堂 三家网课平台的看课助手：自动连播、自动跳节、课中弹题作答、倍速静音。内置打印 / 存 PDF。
-// @author      huanweide（内核源自木金 4.16.3，MIT）
+// @name        ReTri · 网课助手（智慧树 / 学习通 / 雨课堂）
+// @version     2.4.0
+// @description ReTri 网课助手：智慧树 / 知到、超星学习通、雨课堂 三家平台的看课助手。自动连播、自动跳节、课中弹题作答、LLM 答题与社区题库自配、倍速静音，内置打印 / 存 PDF。
+// @author      huanweide（ReTri）
 // @match      				*://*.zhihuishu.com/*
 // @match      				*://*.hike-teaching-center.polymas.com/*
 // @match      				*://*.chaoxing.com/*
@@ -2425,7 +2425,7 @@ var __publicField = (obj, key, value) => {
       this.classList.add(this.type);
       Object.assign(this.style, this.modalStyle || {});
       const profile = (0, dom_1$1.h)("div", {
-        innerText: this.profile || "弹窗来自: Rui " + (((_a = tampermonkey_1.$gm.getInfos()) === null || _a === void 0 ? void 0 : _a.script.version) || ""),
+        innerText: this.profile || "弹窗来自: ReTri " + (((_a = tampermonkey_1.$gm.getInfos()) === null || _a === void 0 ? void 0 : _a.script.version) || ""),
         className: "modal-profile"
       });
       this._title.innerText = this.title;
@@ -3235,8 +3235,8 @@ var __publicField = (obj, key, value) => {
           }
         };
         panel.body.replaceChildren(
-          (0, dom_12.h)("div", { className: "notes card", style: { margin: "8px 0", fontWeight: "600" } }, "rei · 网课助手"),
-          (0, dom_12.h)("div", { className: "secondary", style: { margin: "4px 0 10px" } }, "内核 OCS 4.16.3 · 自动看课 + 自动答题"),
+          (0, dom_12.h)("div", { className: "notes card", style: { margin: "8px 0", fontWeight: "600" } }, "ReTri · 网课助手"),
+          (0, dom_12.h)("div", { className: "secondary", style: { margin: "4px 0 10px" } }, "ReTri 内核 · 自动看课 + 自动答题"),
           closeBtn
         );
       }
@@ -7369,7 +7369,7 @@ ${content}</tr>
         methods() {
           return {
             getLastVersion: async () => {
-              return { "last-version": "2.3.1" };
+              return { "last-version": "2.4.0" };
             }
           };
         },
@@ -21200,7 +21200,7 @@ modal-element {
 	content: '🔼';
 }
 
-/* ================= Rui 主题覆盖（仅观感，不改逻辑） ================= */
+/* ================= ReTri 主题覆盖（仅观感，不改逻辑） ================= */
 :host, :root {
 	font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
 }
@@ -21383,13 +21383,13 @@ const infos = GM_info;
       renderScript: RenderScript,
       styles: [STYLE],
       defaultPanelName: CommonProject.scripts.guide.namespace,
-      title: "rei · 网课助手"
+      title: "ReTri · 网课助手"
     },
     updatePage: 'https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper/'
   });
 })();
 
-// Copyright (c) 2026 huanweide. MIT License. 内核源自木金 4.16.3。
+// Copyright (c) 2026 huanweide. MIT License.
 // 未经作者许可，禁止复制、二次发布、倒卖或改名分发。
 // 本发布版为干净可审核的可读源码版，未做混淆、加密、自解密或动态执行包裹。
 
@@ -21437,7 +21437,7 @@ const infos = GM_info;
     TRANSITION_CD_MS: 1000,
     TASK_TOAST_MS: 2000,
     TOAST_DURATION_MS: 2000,
-    UPDATE_URL: 'https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper/mujin-course-queue.user.js',
+    UPDATE_URL: 'https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper',
     UPDATE_CHECK_MS: 86400000,
     UPDATE_SNOOZE_MS: 86400000,
     UPDATE_TIMEOUT: 8000,
@@ -21462,7 +21462,7 @@ const infos = GM_info;
   const log = (msg, lv) => {
     const level = lv ?? 'log';
     const method = console[level] ?? console.log;
-    method('[Rui队列]', msg);
+    method('[ReTri队列]', msg);
   };
 
   function getUrlParam(name) {
@@ -24553,7 +24553,7 @@ const infos = GM_info;
           const mins = totalMs / 60000;
           clearState();
           UI.showAllDone(formatMinutes(mins));
-          try { GM_notification({ title: 'Rui 课程队列', text: '全部课程已完成！', timeout: CFG.NOTIFY_TIMEOUT }); }
+          try { GM_notification({ title: 'ReTri 课程队列', text: '全部课程已完成！', timeout: CFG.NOTIFY_TIMEOUT }); }
           catch (_) { /* 通知失败 */ }
         }
         return;
@@ -25048,7 +25048,7 @@ const infos = GM_info;
       }
 
       panel.innerHTML = `<div class="mjn3-header">
-        <h3>rei · 网课助手</h3>
+        <h3>ReTri · 网课助手</h3>
         <div class="mjn3-header-actions">
           <button class="mjn3-home-btn" id="mjn3-course-home" title="回到账号首页">账号首页</button>
           <button class="mjn3-home-btn" id="mjn3-help" title="打开使用教程">使用教程</button>
@@ -25107,7 +25107,7 @@ const infos = GM_info;
       </div>
       <details class="mjn3-about">
         <summary>⭐ 关于 / 支持</summary>
-        <div class="mjn3-about-head"><span class="mjn3-retri">ReTri</span><span>rei · 网课助手 · 永久免费</span></div>
+        <div class="mjn3-about-head"><span class="mjn3-retri">ReTri</span><span>ReTri 网课助手 · 永久免费</span></div>
         <a href="https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper" target="_blank" rel="noopener">⭐ 三平台总仓库 · 给个 Star</a>
         <a href="https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper/blob/master/README.md" target="_blank" rel="noopener">📖 使用须知（必读）</a>
         <div class="mjn3-sf">
@@ -25923,7 +25923,7 @@ const infos = GM_info;
       notice.addEventListener('click', e => e.stopPropagation());
       document.body.appendChild(notice);
 
-      try { GM_notification({ title: 'Rui 网课助手有新版本', text: `${info.currentVersion} → ${info.latestVersion}`, timeout: CFG.NOTIFY_TIMEOUT }); }
+      try { GM_notification({ title: 'ReTri 网课助手有新版本', text: `${info.currentVersion} → ${info.latestVersion}`, timeout: CFG.NOTIFY_TIMEOUT }); }
       catch (_) { /* 通知失败 */ }
     },
 
@@ -26010,8 +26010,8 @@ const infos = GM_info;
 })();
 
 
-/* ================= rei 附加模块：单悬浮窗外壳 =================
- * 目标：页面上只留「rei · 网课助手」一个悬浮窗。
+/* ================= ReTri 附加模块：单悬浮窗外壳 =================
+ * 目标：页面上只留「ReTri · 网课助手」一个悬浮窗。
  *   1. 主窗（队列面板）出现后，把 OCS 设置窗口整窗隐藏（hidden）
  *   2. 主窗头部加「设置」按钮，点一下展开 OCS 设置层，再点收起
  *   3. 没有主窗的站点（如雨课堂）不隐藏，OCS 面板照常显示
@@ -26098,7 +26098,7 @@ const infos = GM_info;
 })();
 
 
-/* ================= rei 附加模块：平台异常自检 =================
+/* ================= ReTri 附加模块：平台异常自检 =================
  * 独立 IIFE，只监听页面文案，不拦截、不修改任何业务逻辑。
  * 命中平台风控提示时给出明确告知，避免用户在不知情下继续操作。
  */
@@ -26140,7 +26140,7 @@ const infos = GM_info;
 })();
 
 
-/* ================= Rui 附加模块：打印 / 存 PDF =================
+/* ================= ReTri 附加模块：打印 / 存 PDF =================
  * 独立 IIFE，不读取、不修改上面任何代码。
  */
 (function () {

@@ -11,7 +11,7 @@ description: 雨课堂网页操作技能。用于识别课件页与课堂回顾�
 |---|---|---|
 | 课程学习 | `/v2/web/studentLog`、`/pro/lms/*/*/studycontent` | ✅ 任务点导航 |
 | 视频学习 | `/v2/web/xcloud/video-student` | ✅ 看课（容器 `#video-box`） |
-| **课堂回顾** | `/v2/web/student-lesson-report/…` | ✅ 看课（木金/OCS 未覆盖） |
+| **课堂回顾** | `/v2/web/student-lesson-report/…` | ✅ 看课（上游引擎未覆盖） |
 | 直播上课 | `/lesson/fullscreen/v3/…` | ✅ 实时题 |
 | 讨论区 | `/v2/web/lms/*/forum` | ✅ 可自动评论 |
 
@@ -19,7 +19,7 @@ description: 雨课堂网页操作技能。用于识别课件页与课堂回顾�
 
 | 用途 | 选择器 |
 |---|---|
-| 视频页容器 | `#video-box`（v2 视频页，木金 waitForElement 同款） |
+| 视频页容器 | `#video-box`（v2 视频页，上游 waitForElement 同款） |
 | 学习页任务点 | `.leaf-detail`（v2 网页版）+ `.leaf-title` 名称 |
 | 任务点类型图标 | `.iconfont.icon--shipin`（视频）/ `.icon--taolun1`（讨论） |
 | 任务点完成度 | `.study-content__container.__vue__` 的 `leaf_schedules[leaf.id] === 1` |
@@ -30,7 +30,7 @@ description: 雨课堂网页操作技能。用于识别课件页与课堂回顾�
 | 回顾页播放器 | `.xtplayer video` / `.video-container video` |
 | 播放器 Vue 实例 | `.xtplayer` 的 `__vue__` |
 
-## 3. 标准流程（移植木金引擎）
+## 3. 标准流程（移植上游引擎）
 
 ### v2 自动连播（跨页状态机）
 1. 学习页：等 `.chapter-list` → 读 Vue `chapter_list` / `leaf_schedules` → 绑定 `.leaf-detail` 点击
