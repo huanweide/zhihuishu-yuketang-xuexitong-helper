@@ -61,25 +61,35 @@ https://cdn.jsdelivr.net/gh/huanweide/zhihuishu-yuketang-xuexitong-helper@master
 | 课中弹题 | ✅ | ⚠️ | ✅ |
 | 作业 / 考试答题 | ✅ | ✅ | ✅ |
 | AI 解题（OpenAI 兼容） | ✅ | ✅ | ✅ |
-| 自检熔断 | ✅ | — | ✅ |
+| 自检熔断 | ✅ | ✅ | ✅ |
 
-## 界面预览（v2.5.0 真浏览器截图）
+## 界面预览（v2.7.0 真浏览器截图）
 
-三平台各自的首页 + 下拉菜单，同一个文件、同一套暖橙主题：
+**API 直答**：主窗头部点「AI 答题」直接开面板，地址与模型已预填 DeepSeek，「测试连通」当场验证 Key：
+
+| 配置面板 | 测试连通 |
+|---|---|
+| ![API 面板](docs/qa-screenshots-2.7.0/API直答-配置面板.png) | ![测试连通](docs/qa-screenshots-2.7.0/API直答-测试连通.png) |
+
+**单悬浮窗**：智慧树页面上只留一个主窗，OCS 设置层默认收起，需要时点主窗「设置」展开：
+
+![单悬浮窗](docs/qa-screenshots-2.7.0/API直答-单悬浮窗.png)
+
+**三平台同一套界面**：
 
 | 平台 | 首页 | 菜单展开 |
 |---|---|---|
-| 雨课堂 | ![雨课堂首页](docs/qa-screenshots-2.5.0/雨课堂-01-首页.png) | ![雨课堂菜单](docs/qa-screenshots-2.5.0/雨课堂-02-菜单.png) |
-| 智慧树 | ![智慧树首页](docs/qa-screenshots-2.5.0/智慧树-01-首页.png) | ![智慧树菜单](docs/qa-screenshots-2.5.0/智慧树-02-菜单.png) |
-| 学习通 | ![学习通首页](docs/qa-screenshots-2.5.0/学习通-01-首页.png) | ![学习通菜单](docs/qa-screenshots-2.5.0/学习通-02-菜单.png) |
+| 雨课堂 | ![雨课堂首页](docs/qa-screenshots-2.7.0/雨课堂-01-首页.png) | ![雨课堂菜单](docs/qa-screenshots-2.7.0/雨课堂-02-菜单.png) |
+| 智慧树 | ![智慧树首页](docs/qa-screenshots-2.7.0/智慧树-01-首页.png) | ![智慧树菜单](docs/qa-screenshots-2.7.0/智慧树-02-菜单.png) |
+| 学习通 | ![学习通首页](docs/qa-screenshots-2.7.0/学习通-01-首页.png) | ![学习通菜单](docs/qa-screenshots-2.7.0/学习通-02-菜单.png) |
 
 **首页四个快捷入口各归其位**：使用须知 → README 锚点，GitHub → 仓库，更新日志 → 弹窗加载，如何关闭脚本 → 三步说明弹窗。每个按钮点击后都有面板内提示，不再「点了跟没点一样」。
 
 **增强模块挂载实测**：
 
-![增强模块](docs/qa-screenshots-2.5.0/增强模块-全部挂载.png)
+![增强模块](docs/qa-screenshots-2.7.0/增强模块-全部挂载.png)
 
-完整截图见 [docs/qa-screenshots-2.5.0](docs/qa-screenshots-2.5.0)。
+完整截图见 [docs/qa-screenshots-2.7.0](docs/qa-screenshots-2.7.0)。
 
 三个平台都能看课。区别在**切下一节的方式**：
 
@@ -298,7 +308,7 @@ rui-course-assistant/
 │   ├── check-wiring.js                按钮接线检查（含 OCS 首页按钮组）
 │   ├── qa-buttons.js                  按钮点击 E2E
 │   └── qa-release.js                  三平台截图 + 增强模块验收
-├── docs/qa-screenshots-2.5.0/         三平台真浏览器截图
+├── docs/qa-screenshots-2.7.0/         三平台真浏览器截图
 ├── skills/                            给 Agent 的三平台操作技能包
 └── README.md
 ```
@@ -306,7 +316,7 @@ rui-course-assistant/
 ### 开发
 
 ```bash
-node scripts/build-dist.js      # 构建统一版（v2.5.0）
+node scripts/build-dist.js      # 构建统一版（v2.7.0）
 node scripts/verify.js          # 产物验收 41 项
 node scripts/check-wiring.js    # 按钮接线 29 项
 node scripts/qa-buttons.js      # 按钮点击 E2E 15 项
