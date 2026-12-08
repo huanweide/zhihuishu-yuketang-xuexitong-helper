@@ -35,40 +35,16 @@ function main() {
     Math.round(Buffer.byteLength(text, 'utf8') / 1024) + ' KB'
   );
 
-  /* 允许两份正式产物：ReTri 统一版 + rei 全平台版（截图那套）。
-   * 两者同仓库同源， Rei 版由 sync-from-retri.js 从 ReTri 版派生；
-   * 这里改成白名单校验，防止杂项脚本混进 dist，而不是回到「只许一个」。 */
-  const ALLOWED = ['rui-course-assistant.user.js', 'rei-course-assistant.user.js'];
-  const allScripts = fs.existsSync(DIST)
-    ? fs.readdirSync(DIST).filter((f) => f.endsWith('.user.js'))
+  // 只发一份产物：ReTri 统一版。任何其它 .user.js 混进 dist 都判失败。
+  const others = fs.existsSync(DIST)
+    ? fs.readdirSync(DIST).filter((f) => f.endsWith('.user.js') && f !== path.basename(TARGET))
     : [];
-  const extras = allScripts.filter((f) => !ALLOWED.includes(f));
-  const missingAllowed = ALLOWED.filter((f) => !allScripts.includes(f));
   add(
     'must',
-    '产物白名单（ReTri + rei 两份正式版）',
-    extras.length === 0 && missingAllowed.length === 0,
-    extras.length
-      ? '出现非白名单产物：' + extras.join(', ')
-      : missingAllowed.length
-      ? '缺少正式产物：' + missingAllowed.join(', ')
-      : 'dist 下恰好两份正式产物'
+    '只保留一个版本',
+    others.length === 0,
+    others.length ? '仍有多余产物：' + others.join(', ') : 'dist 下仅此一个'
   );
-
-  // rei 版必须与 ReTri 版同源：把品牌串归一后，body 应当逐行一致
-  const REI = path.join(DIST, 'rei-course-assistant.user.js');
-  if (fs.existsSync(REI)) {
-    const stripHead = (s) => s.replace(/\/\/ ==UserScript==[\s\S]*?\/\/ ==\/UserScript==/, '');
-    const bodyOfRei = stripHead(fs.readFileSync(REI, 'utf8'));
-    add(
-      'must',
-      'rei 版 UI 与 ReTri 同源',
-      bodyOfRei.includes('已在新标签打开使用须知') &&
-        bodyOfRei.includes('已切换到「') &&
-        bodyOfRei.includes('@keyframes rei-tap-pulse'),
-      'rei 版含本轮 8 项按钮补丁'
-    );
-  }
 
   // ---------- B. 头部 ----------
   const headerMatch = text.match(/\/\/\s*==UserScript==[\s\S]*?\/\/\s*==\/UserScript==/);
