@@ -13,6 +13,8 @@
  */
 'use strict';
 
+const { LLM_DIRECT_PANEL, LLM_DIRECT_STANDALONE } = require('./llm-direct');
+
 const fs = require('fs');
 const path = require('path');
 
@@ -20,7 +22,7 @@ const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'packages/base/base-ocs.user.js');
 const OUT = path.join(ROOT, 'dist/rui-course-assistant.user.js');
 
-const VERSION = '2.6.0';
+const VERSION = '2.7.0';
 const HOME = 'https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper';
 const RAW =
   'https://cdn.jsdelivr.net/gh/huanweide/zhihuishu-yuketang-xuexitong-helper@master/dist/rui-course-assistant.user.js';
@@ -437,6 +439,38 @@ const BUTTON_WIRING = [
       "        lib.$message.info({ content: '正在打开使用教程…', duration: 2 });\n" +
       "        const opened = window.open('" + HOME + "/blob/master/README.md', '_blank', 'noopener,noreferrer');",
   },
+  /* ---------- API 直答：把「题库配置」第一入口换成填 API 三件套 ---------- */
+  {
+    /* 原实现 Function(handler)() 只执行外层拿内层函数，内层箭头函数里没有 env，
+     * LLM 返回的答案对不回题目。改成 Function("env", handler)(env)：
+     * env 成为外层形参，内层箭头函数闭包捕获它。
+     * 既有 handler 都是 (res)=>... 形式，多一个外层参数完全向后兼容。 */
+    label: 'API 直答：响应处理器可拿到 env',
+    from: 'const responseHandler = Function(handler)();',
+    to: 'const responseHandler = Function("env", handler)(env);',
+    expect: 1,
+  },
+  {
+    label: 'API 直答：注入配置面板',
+    from: '                const modal2 = lib.$modal.prompt({',
+    to: LLM_DIRECT_PANEL + '\n                const modal2 = lib.$modal.prompt({',
+    expect: 1,
+  },
+  {
+    label: 'API 直答：面板置于题库配置首位',
+    from:
+      '                  content: lib.$ui.notes([\n' +
+      '                    [\n' +
+      '                      lib.h("div", { style: { fontSize: "16px", marginBottom: "8px" } }, [\n' +
+      '                        lib.h("b", "题库配置填写教程👉："),',
+    to:
+      '                  content: lib.$ui.notes([\n' +
+      '                    [apiPanel],\n' +
+      '                    [\n' +
+      '                      lib.h("div", { style: { fontSize: "16px", marginBottom: "8px" } }, [\n' +
+      '                        lib.h("b", "题库填写教程（高级，可选）👉："),',
+    expect: 1,
+  },
 ];
 
 for (const r of BUTTON_WIRING) {
@@ -635,9 +669,12 @@ const MERGE_UI_MODULE = `
   window.__reiShell = true;
 
   var userOpened = false;
-  var autoHidden = false;
-  var restored = false;
-  var bootAt = Date.now();
+  /* hiddenConfirmed：DOM 确认 OCS 窗口已隐藏后置位，之后不再重复调 hidden()
+   * （setVisual 每次都会写存储，不能每轮无脑调）。
+   * 旧实现用的是「调一次就置 autoHidden」，但首轮 tick 时 OCS 的 $win 尚未 mount，
+   * hidden() 走可选链静默空操作 —— 真机双悬浮窗就是这么来的。 */
+  var hiddenConfirmed = false;
+  var lastHideTry = 0;
 
   function getApi() {
     try {
@@ -651,7 +688,27 @@ const MERGE_UI_MODULE = `
 
   function addSettingsBtn() {
     var actions = document.querySelector('.mjn3-panel .mjn3-header-actions');
-    if (!actions || actions.querySelector('#rei-settings-btn')) return;
+    if (!actions) return;
+
+    /* API 直答入口：一步直达，不用先展开 OCS 窗口再找「设置」tab */
+    if (!actions.querySelector('#rei-api-btn')) {
+      var apiBtn = document.createElement('button');
+      apiBtn.id = 'rei-api-btn';
+      apiBtn.className = 'mjn3-home-btn';
+      apiBtn.textContent = 'AI 答题';
+      apiBtn.title = '配置 API，让模型看完题目直接答题（原「题库配置」入口）';
+      apiBtn.style.background = '#fff';
+      apiBtn.style.color = '#E85D1F';
+      apiBtn.style.fontWeight = '700';
+      apiBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (typeof window.__reiApiDialog === 'function') window.__reiApiDialog();
+        else if (window.__reiToast) window.__reiToast('API 面板未加载，请刷新页面重试');
+      });
+      actions.insertBefore(apiBtn, actions.firstChild);
+    }
+
+    if (actions.querySelector('#rei-settings-btn')) return;
 
     var btn = document.createElement('button');
     btn.id = 'rei-settings-btn';
@@ -673,17 +730,35 @@ const MERGE_UI_MODULE = `
           if (s && typeof api.pin === 'function') api.pin(s);
         } catch (err) { /* ignore */ }
         userOpened = true;
-        autoHidden = false;
+        hiddenConfirmed = false;
         btn.textContent = '收起';
       } else {
         if (typeof api.hidden === 'function') api.hidden();
         userOpened = false;
-        autoHidden = true;
+        hiddenConfirmed = false;
         btn.textContent = '设置';
       }
+      tick();
     });
 
     actions.insertBefore(btn, actions.firstChild);
+  }
+
+  /* 穿透 shadow 查 OCS 窗口节点：窗口可能挂在 shadow root 内，普通 querySelector 看不见 */
+  function findContainers() {
+    var out = [];
+    function walk(root) {
+      try {
+        var list = root.querySelectorAll('container-element');
+        for (var i = 0; i < list.length; i++) out.push(list[i]);
+        var all = root.querySelectorAll('*');
+        for (var j = 0; j < all.length; j++) {
+          if (all[j].shadowRoot) walk(all[j].shadowRoot);
+        }
+      } catch (e) { /* ignore */ }
+    }
+    walk(document);
+    return out;
   }
 
   function tick() {
@@ -692,20 +767,42 @@ const MERGE_UI_MODULE = `
     if (!api) return;
 
     var hasMain = !!document.getElementById('mjn3-panel');
-    if (hasMain) {
-      // 主窗存在且用户没主动打开设置 → 整窗隐藏 OCS（只调一次，避免反复写存储）
-      if (!userOpened && !autoHidden && typeof api.hidden === 'function') {
-        api.hidden();
-        autoHidden = true;
+
+    if (hasMain && !userOpened) {
+      /* 有主窗、用户也没要看设置 → OCS 窗口必须隐藏 */
+      var cs = findContainers();
+      var allHidden = cs.length > 0;
+      for (var i = 0; i < cs.length; i++) {
+        if (!cs[i].classList.contains('hidden')) { allHidden = false; break; }
       }
-    } else if (!restored && Date.now() - bootAt > 4000) {
-      // 本站点没有主窗（如雨课堂）：把可能残留的隐藏态恢复成可见，避免整页无 UI
-      restored = true;
-      if (!userOpened && typeof api.normal === 'function') api.normal();
+      if (allHidden) { hiddenConfirmed = true; return; }
+
+      /* 关键：DOM 显示它又被打开了（rerender / pin 都会 setVisual("normal")），
+       * 必须把 confirmed 清掉，否则一次成功之后就再也不重试 —— 双窗会一直挂着。 */
+      hiddenConfirmed = false;
+
+      /* DOM 判定未隐藏（或压根查不到节点）→ 走 OCS 自己的 hidden()。
+       * 1 秒节流：$win 未 mount 时它是空操作，等 mount 完成后同一调用就会生效。 */
+      var now = Date.now();
+      if (now - lastHideTry > 1000 && typeof api.hidden === 'function') {
+        lastHideTry = now;
+        try { api.hidden(); } catch (e) { /* ignore */ }
+      }
+      return;
+    }
+
+    /* 没有主窗（雨课堂等）或用户主动要看设置 → 确保 OCS 窗口可见，不能整页没有 UI */
+    hiddenConfirmed = false;
+    var cs2 = findContainers();
+    for (var k = 0; k < cs2.length; k++) {
+      if (cs2[k].classList.contains('hidden')) {
+        if (typeof api.normal === 'function') { try { api.normal(); } catch (e) { /* ignore */ } }
+        break;
+      }
     }
   }
 
-  setInterval(tick, 1200);
+  setInterval(tick, 500);
   tick();
 })();
 `;
@@ -839,7 +936,7 @@ const PRINT_MODULE = `
 
 const { ENHANCE_MODULES } = require('./enhance-modules');
 
-text = text + '\n' + MERGE_UI_MODULE + '\n' + SELFGUARD_MODULE + '\n' + PRINT_MODULE + '\n' + ENHANCE_MODULES;
+text = text + '\n' + MERGE_UI_MODULE + '\n' + SELFGUARD_MODULE + '\n' + PRINT_MODULE + '\n' + ENHANCE_MODULES + '\n' + LLM_DIRECT_STANDALONE;
 
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, text, 'utf8');

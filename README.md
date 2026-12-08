@@ -6,12 +6,28 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Tampermonkey](https://img.shields.io/badge/Tampermonkey-userscript-orange)](https://www.tampermonkey.net/)
 [![Platforms](https://img.shields.io/badge/platforms-3-blue)](#平台能力)
-[![Version](https://img.shields.io/badge/version-2.5.0-blue)](CHANGELOG.md)
-[![Verify](https://img.shields.io/badge/verify-41%2B29%2B35%20passing-brightgreen)](scripts/verify.js)
+[![Version](https://img.shields.io/badge/version-2.7.0-blue)](CHANGELOG.md)
+[![Verify](https://img.shields.io/badge/verify-42%20%2B%2029%20%2B%2051%20%2B%2047%20passing-brightgreen)](scripts/verify.js)
 
 ---
 
-## v2.5.0 更新：前端重建 + 智慧树增强并入
+## v2.7.0 更新：题库改成 API 直答
+
+**不用再拼题库 JSON，填地址和 Key，模型看完题目直接给答案。**
+
+主窗头部点「AI 答题」就打开配置面板：
+
+- **默认 DeepSeek**：地址和模型已预填（`api.deepseek.com` / `deepseek-chat`），粘个 Key 就能用
+- **一键切硅基流动**：注册链接带邀请码 `axOmWfWi`，双方都有额度
+- **测试连通**：当场试接口，不用等到答题页才发现配错
+- **Key 只存本机**：password 输入框，写进油猴存储，不上传、不进仓库
+- **自动提交提示**：保存后自动判断「答题完成后」设置，没开自动提交会明确告诉你改哪
+
+> 老入口没动：OCS 设置页的「题库配置」里嵌了同一套面板，想接 TikuAdapter 或自建题库照旧。
+
+同时修掉真机复现的**双悬浮窗**，并再并入 4 项智慧树后端能力：完整离线启发式、自检熔断、看满 N 分钟自动暂停、课程中心只读扫描。
+
+## v2.6.0 更新：前端重建 + 智慧树增强并入
 
 这次不是换皮，是把两套代码里**真正跑通过的能力**合进一个文件：
 
