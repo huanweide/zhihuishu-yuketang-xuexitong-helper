@@ -20,7 +20,7 @@ const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'packages/base/base-ocs.user.js');
 const OUT = path.join(ROOT, 'dist/rui-course-assistant.user.js');
 
-const VERSION = '2.4.0';
+const VERSION = '2.5.0';
 const HOME = 'https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper';
 const RAW =
   'https://cdn.jsdelivr.net/gh/huanweide/zhihuishu-yuketang-xuexitong-helper@master/dist/rui-course-assistant.user.js';
@@ -287,6 +287,14 @@ button:active,
 [class*="base-style-button"]:active {
 	transform: scale(.98);
 }
+/* 点击脉冲：顶部下拉只在 hover 展开，点击原本无反应，补一段可见动画 */
+@keyframes rei-tap-pulse {
+	0% { transform: scale(1); }
+	45% { transform: scale(.9); }
+	100% { transform: scale(1); }
+}
+header-element .dropdown-trigger-element.tap-pulse { animation: rei-tap-pulse .28s ease; }
+header-element .extra-menu-bar .script-panel-link:active { transform: scale(.93); }
 .base-style-switch:checked { background: #FF8A3D !important; }
 /* ---- 滚动条 ---- */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
@@ -465,6 +473,118 @@ for (const [from, to, label] of MJN3_REBUILD) {
   const count = text.split(from).length - 1;
   if (count > 0) text = text.split(from).join(to);
   report.push({ label, count });
+}
+
+/* ---------------- 2.8 按钮「可运动」：功能 + 可见反馈 ----------------
+ * 截图里首页四个快捷按钮点了看着没反应，根因有三：
+ *   1) 三个按钮都指向同一个 GitHub 仓库，点哪个结果都一样；
+ *   2) 点击后没有任何面板内提示，只有开新标签页（还可能被浏览器拦）；
+ *   3) 顶部下拉是 hover 触发，点击不展开，用户以为按钮是死的。
+ * 这里只替换 onclick 片段，不动 OCS 内核的渲染与状态机。
+ * 每一项做命中校验：锚点没命中会标 MISS，避免静默失效。
+ */
+const BUTTON_WIRING = [
+  {
+    label: '快捷访问：使用须知 → README',
+    from: '    gotoHome.onclick = () => window.open("' + HOME + '/", "_blank");',
+    to:
+      '    gotoHome.onclick = () => {\n' +
+      '      window.open("' + HOME + '/blob/master/README.md#使用须知", "_blank");\n' +
+      '      lib.$message.success({ content: "已在新标签打开使用须知", duration: 2 });\n' +
+      '    };',
+  },
+  {
+    label: '快捷访问：GitHub → 仓库首页',
+    from: '    contactUs.onclick = () => window.open("' + HOME + '/", "_blank");',
+    to:
+      '    contactUs.onclick = () => {\n' +
+      '      window.open("' + HOME + '", "_blank");\n' +
+      '      lib.$message.success({ content: "已在新标签打开 GitHub 仓库", duration: 2 });\n' +
+      '    };',
+  },
+  {
+    label: '快捷访问：更新日志 → 本仓库 CHANGELOG + 反馈',
+    from: '    changeLog.onclick = () => CommonProject.scripts.apps.methods.showChangelog();',
+    to:
+      '    changeLog.onclick = () => {\n' +
+      '      lib.$message.info({ content: "正在加载更新日志…", duration: 2 });\n' +
+      '      CommonProject.scripts.apps.methods.showChangelog();\n' +
+      '    };',
+  },
+  {
+    label: '快捷访问：如何关闭脚本 → 弹窗说明 + 反馈',
+    from: '    closeGuide.onclick = () => window.open("' + HOME + '/", "_blank");',
+    to:
+      '    closeGuide.onclick = () => {\n' +
+      '      lib.$modal.simple({\n' +
+      '        title: "如何关闭脚本",\n' +
+      '        width: 520,\n' +
+      '        content: lib.$ui.notes([\n' +
+      '          ["临时隐藏：", "点面板右上角「—」，之后按 Ctrl + O 可重新打开。"],\n' +
+      '          ["停止运行：", "点浏览器 Tampermonkey 图标 → 仪表盘 → 关闭本脚本开关。"],\n' +
+      '          ["彻底移除：", "在 Tampermonkey 仪表盘删除本脚本，刷新页面即可。"]\n' +
+      '        ])\n' +
+      '      });\n' +
+      '      lib.$message.success({ content: "已打开关闭说明", duration: 2 });\n' +
+      '    };',
+  },
+  {
+    label: '平台按钮：点开详情时给面板内反馈',
+    from: '            btn.onclick = () => {\n              showProjectDetails(project2);\n            };',
+    to:
+      '            btn.onclick = () => {\n' +
+      '              showProjectDetails(project2);\n' +
+      '              lib.$message.info({ content: "已展开「" + project2.name + "」适配详情", duration: 2 });\n' +
+      '            };',
+  },
+  {
+    label: '顶部下拉：点击也展开并给脉冲反馈',
+    from: '        this.triggerElement.onmouseover = () => {\n          this.content.classList.add("show");\n        };',
+    to:
+      '        this.triggerElement.onclick = () => {\n' +
+      '          this.content.classList.add("show");\n' +
+      '          this.triggerElement.classList.remove("tap-pulse");\n' +
+      '          void this.triggerElement.offsetWidth;\n' +
+      '          this.triggerElement.classList.add("tap-pulse");\n' +
+      '        };\n' +
+      '        this.triggerElement.onmouseover = () => {\n' +
+      '          this.content.classList.add("show");\n' +
+      '        };',
+  },
+  {
+    label: '顶部菜单：切 tab 时给面板内反馈',
+    from:
+      '        btn.addEventListener("click", () => {\n' +
+      '          if (config2.scriptPanelLink) {\n' +
+      '            this.pin(config2.scriptPanelLink).then(() => {\n' +
+      '              this.normal();\n' +
+      '            }).catch(console.error);\n' +
+      '          }\n' +
+      '        });',
+    to:
+      '        btn.addEventListener("click", () => {\n' +
+      '          if (config2.scriptPanelLink) {\n' +
+      '            this.pin(config2.scriptPanelLink).then(() => {\n' +
+      '              this.normal();\n' +
+      '              lib.$message.info({ content: "已切换到「" + label + "」", duration: 2 });\n' +
+      '            }).catch(console.error);\n' +
+      '          }\n' +
+      '        });',
+  },
+  {
+    label: '主窗使用教程：指向本仓库并给反馈',
+    from:
+      "        const opened = window.open('" + HOME + "/', '_blank', 'noopener,noreferrer');",
+    to:
+      "        lib.$message.info({ content: '正在打开使用教程…', duration: 2 });\n" +
+      "        const opened = window.open('" + HOME + "/blob/master/README.md', '_blank', 'noopener,noreferrer');",
+  },
+];
+
+for (const r of BUTTON_WIRING) {
+  const count = text.split(r.from).length - 1;
+  if (count > 0) text = text.split(r.from).join(r.to);
+  report.push({ label: r.label, count, miss: count === 0 });
 }
 
 /* 考试两块默认折叠（主窗先给最有用的课程 + 队列） */

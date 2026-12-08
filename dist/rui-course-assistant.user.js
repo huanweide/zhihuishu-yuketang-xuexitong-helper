@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name        ReTri · 网课助手（智慧树 / 学习通 / 雨课堂）
-// @version     2.4.0
+// @version     2.5.0
 // @description ReTri 网课助手：智慧树 / 知到、超星学习通、雨课堂 三家平台的看课助手。自动连播、自动跳节、课中弹题作答、LLM 答题与社区题库自配、倍速静音，内置打印 / 存 PDF。
 // @author      huanweide（ReTri）
 // @match      				*://*.zhihuishu.com/*
@@ -2301,6 +2301,12 @@ var __publicField = (obj, key, value) => {
           this.content.classList.toggle("show");
         };
       } else {
+        this.triggerElement.onclick = () => {
+          this.content.classList.add("show");
+          this.triggerElement.classList.remove("tap-pulse");
+          void this.triggerElement.offsetWidth;
+          this.triggerElement.classList.add("tap-pulse");
+        };
         this.triggerElement.onmouseover = () => {
           this.content.classList.add("show");
         };
@@ -2838,6 +2844,7 @@ var __publicField = (obj, key, value) => {
           if (config2.scriptPanelLink) {
             this.pin(config2.scriptPanelLink).then(() => {
               this.normal();
+              lib.$message.info({ content: "已切换到「" + label + "」", duration: 2 });
             }).catch(console.error);
           }
         });
@@ -7369,7 +7376,7 @@ ${content}</tr>
         methods() {
           return {
             getLastVersion: async () => {
-              return { "last-version": "2.4.0" };
+              return { "last-version": "2.5.0" };
             }
           };
         },
@@ -7381,7 +7388,10 @@ ${content}</tr>
             return;
           }
           const changeLog = lib.h("button", { className: "base-style-button-secondary" }, "📄查看更新日志");
-          changeLog.onclick = () => CommonProject.scripts.apps.methods.showChangelog();
+          changeLog.onclick = () => {
+      lib.$message.info({ content: "正在加载更新日志…", duration: 2 });
+      CommonProject.scripts.apps.methods.showChangelog();
+    };
           const updatePage = ((_a = this.startConfig) == null ? void 0 : _a.updatePage) || "";
           panel.body.replaceChildren(
             lib.h("div", { className: "card" }, [
@@ -9822,13 +9832,33 @@ ${content}</tr>
       });
     };
     const gotoHome = lib.h("button", { className: "base-style-button-secondary" }, "📖 使用须知");
-    gotoHome.onclick = () => window.open("https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper/", "_blank");
+    gotoHome.onclick = () => {
+      window.open("https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper/blob/master/README.md#使用须知", "_blank");
+      lib.$message.success({ content: "已在新标签打开使用须知", duration: 2 });
+    };
     const contactUs = lib.h("button", { className: "base-style-button-secondary" }, "🐙 GitHub");
-    contactUs.onclick = () => window.open("https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper/", "_blank");
+    contactUs.onclick = () => {
+      window.open("https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper", "_blank");
+      lib.$message.success({ content: "已在新标签打开 GitHub 仓库", duration: 2 });
+    };
     const changeLog = lib.h("button", { className: "base-style-button-secondary" }, "📄更新日志");
-    changeLog.onclick = () => CommonProject.scripts.apps.methods.showChangelog();
+    changeLog.onclick = () => {
+      lib.$message.info({ content: "正在加载更新日志…", duration: 2 });
+      CommonProject.scripts.apps.methods.showChangelog();
+    };
     const closeGuide = lib.h("button", { className: "base-style-button-secondary" }, "📄如何关闭脚本？");
-    closeGuide.onclick = () => window.open("https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper/", "_blank");
+    closeGuide.onclick = () => {
+      lib.$modal.simple({
+        title: "如何关闭脚本",
+        width: 520,
+        content: lib.$ui.notes([
+          ["临时隐藏：", "点面板右上角「—」，之后按 Ctrl + O 可重新打开。"],
+          ["停止运行：", "点浏览器 Tampermonkey 图标 → 仪表盘 → 关闭本脚本开关。"],
+          ["彻底移除：", "在 Tampermonkey 仪表盘删除本脚本，刷新页面即可。"]
+        ])
+      });
+      lib.$message.success({ content: "已打开关闭说明", duration: 2 });
+    };
     const cardStyle = {
       border: "1px solid #eee",
       borderRadius: "4px",
@@ -9848,6 +9878,7 @@ ${content}</tr>
             ]);
             btn.onclick = () => {
               showProjectDetails(project2);
+              lib.$message.info({ content: "已展开「" + project2.name + "」适配详情", duration: 2 });
             };
             return btn;
           })
@@ -21329,6 +21360,14 @@ button:active,
 [class*="base-style-button"]:active {
 	transform: scale(.98);
 }
+/* 点击脉冲：顶部下拉只在 hover 展开，点击原本无反应，补一段可见动画 */
+@keyframes rei-tap-pulse {
+	0% { transform: scale(1); }
+	45% { transform: scale(.9); }
+	100% { transform: scale(1); }
+}
+header-element .dropdown-trigger-element.tap-pulse { animation: rei-tap-pulse .28s ease; }
+header-element .extra-menu-bar .script-panel-link:active { transform: scale(.93); }
 .base-style-switch:checked { background: #FF8A3D !important; }
 /* ---- 滚动条 ---- */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
@@ -25177,7 +25216,8 @@ const infos = GM_info;
       if (helpBtn) helpBtn.addEventListener('click', e => {
         e.preventDefault();
         e.stopPropagation();
-        const opened = window.open('https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper/', '_blank', 'noopener,noreferrer');
+        lib.$message.info({ content: '正在打开使用教程…', duration: 2 });
+        const opened = window.open('https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper/blob/master/README.md', '_blank', 'noopener,noreferrer');
         if (opened) {
           try { opened.opener = null; } catch (_) { /* ignore */ }
         }

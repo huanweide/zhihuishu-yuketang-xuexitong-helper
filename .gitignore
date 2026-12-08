@@ -5,3 +5,6 @@ packages/*/debug/
 *.log
 .DS_Store
 Thumbs.db
+
+# QA 截图是验证产物，不进仓库
+scripts/shots/
