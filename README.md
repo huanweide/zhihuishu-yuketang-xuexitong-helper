@@ -6,18 +6,33 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Tampermonkey](https://img.shields.io/badge/Tampermonkey-userscript-orange)](https://www.tampermonkey.net/)
 [![Platforms](https://img.shields.io/badge/platforms-3-blue)](#平台能力)
-[![Version](https://img.shields.io/badge/version-2.4.0-blue)](CHANGELOG.md)
-[![Verify](https://img.shields.io/badge/verify-89%20checks%20passing-brightgreen)](scripts/verify.js)
+[![Version](https://img.shields.io/badge/version-2.5.0-blue)](CHANGELOG.md)
+[![Verify](https://img.shields.io/badge/verify-41%2B29%2B35%20passing-brightgreen)](scripts/verify.js)
 
 ---
 
+## v2.5.0 更新：前端重建 + 智慧树增强并入
+
+这次不是换皮，是把两套代码里**真正跑通过的能力**合进一个文件：
+
+- **前端重建**：设计令牌驱动的主题 v2——暖橙品牌色、信息分层卡片、按钮三态 + 点击脉冲、无障碍减弱动画。每个菜单、每个按钮点了都有面板内反馈。
+- **在场让权**：你在电脑前时脚本不抢控制，离开 90 秒才接管（源自智慧树包 `15-presence.js`，14 项单测覆盖）。
+- **拟人节奏**：0.3%/tick 概率、30~90 秒随机短暂停顿，配合在场让权，避免机器特征。
+- **离线启发式**：零网络零 Key 的题干推理（绝对化词 / 判断题 / 以上都对 / 关键词重合），低置信直接返回 `null` 交人工——不瞎蒙。
+- **真实学习统计**：只在视频真播放时计时（原实现暂停也计），记录 bank/llm/heuristic 来源分布与习惯分进度。
+- **进展看门狗**：4/8/12/16 分钟分级提示，T4 交人，不替用户做决定。
+
+> 这些能力原本在独立的智慧树包里跑着，但**没进统一版**。这次按「有单测 / 真机证据」筛过才合，红线不变：不 seek、不碰正式考试、验证码交人。
+
 ## 一个文件，三个平台
 
-**ReTri 网课助手** = 经大量真实课程实测的稳定看课/答题内核 + 我们自己的 ReTri 品牌、暖橙皮肤、界面重构、打印入口与题库自配通道。
+**ReTri 网课助手** = 经大量真实课程实测的稳定看课/答题内核 + 暖橙主题 v2 + 打印入口与题库自配通道。
 
 只做三家：超星学习通 / 知到智慧树 / 雨课堂。其余站点不注入、不运行（`@match` 白名单收缩，edu.cn/org.cn 泛域名全部移除）。
 
-**https://cdn.jsdelivr.net/gh/huanweide/zhihuishu-yuketang-xuexitong-helper@master/dist/rui-course-assistant.user.js**
+**安装 / 更新地址（点一次，之后油猴自动检查更新）：**
+
+https://cdn.jsdelivr.net/gh/huanweide/zhihuishu-yuketang-xuexitong-helper@master/dist/rui-course-assistant.user.js
 
 > 纯前端实现：只在平台页面能力范围内自动化，不碰登录、不碰验证码、不碰正式考试。付费题库入口已移除，题库可接社区接口或自建 TikuAdapter。
 
@@ -32,21 +47,23 @@
 | AI 解题（OpenAI 兼容） | ✅ | ✅ | ✅ |
 | 自检熔断 | ✅ | — | ✅ |
 
-## 界面预览
+## 界面预览（v2.5.0 真浏览器截图）
 
-**雨课堂 · 单悬浮窗（ReTri 暖橙皮肤）** —— 打开即用，教程 / 快捷入口 / 三平台口径一目了然：
+三平台各自的首页 + 下拉菜单，同一个文件、同一套暖橙主题：
 
-![雨课堂悬浮窗](docs/qa-screenshots-2.4.0/A1-雨课堂-初始.png)
+| 平台 | 首页 | 菜单展开 |
+|---|---|---|
+| 雨课堂 | ![雨课堂首页](docs/qa-screenshots-2.5.0/雨课堂-01-首页.png) | ![雨课堂菜单](docs/qa-screenshots-2.5.0/雨课堂-02-菜单.png) |
+| 智慧树 | ![智慧树首页](docs/qa-screenshots-2.5.0/智慧树-01-首页.png) | ![智慧树菜单](docs/qa-screenshots-2.5.0/智慧树-02-菜单.png) |
+| 学习通 | ![学习通首页](docs/qa-screenshots-2.5.0/学习通-01-首页.png) | ![学习通菜单](docs/qa-screenshots-2.5.0/学习通-02-菜单.png) |
 
-**智慧树 · 队列主窗** —— 课程队列 / 任务队列 / 考试队列一窗管理，OCS 设置层自动收起，只留一个悬浮窗：
+**首页四个快捷入口各归其位**：使用须知 → README 锚点，GitHub → 仓库，更新日志 → 弹窗加载，如何关闭脚本 → 三步说明弹窗。每个按钮点击后都有面板内提示，不再「点了跟没点一样」。
 
-![智慧树主窗](docs/qa-screenshots-2.4.0/B1-智慧树-主窗.png)
+**增强模块挂载实测**：
 
-**关于 / 支持** —— Star 入口、使用须知、API Key 引导与邀请码一键复制：
+![增强模块](docs/qa-screenshots-2.5.0/增强模块-全部挂载.png)
 
-![关于展开](docs/qa-screenshots-2.4.0/B4-智慧树-关于展开.png)
-
-更多截图见 [docs/qa-screenshots-2.4.0](docs/qa-screenshots-2.4.0)（含「更多」菜单展开、课程下拉、首页 tab、学习通主窗）。
+完整截图见 [docs/qa-screenshots-2.5.0](docs/qa-screenshots-2.5.0)。
 
 三个平台都能看课。区别在**切下一节的方式**：
 
@@ -250,38 +267,34 @@ cd packages/zhihuishu && node test/run.js # 智慧树 762 项单测
 
 ```
 rui-course-assistant/
-├── dist/                      构建产物（下载用）
-│   ├── rui-course-assistant.user.js   单文件版（推荐装这个）
-│   ├── rui-zhihuishu.user.js
-│   ├── rui-chaoxing.user.js
-│   └── rui-yuketang.user.js
-├── packages/                  三平台源码
-│   ├── zhihuishu/             22 个模块，看课 + 弹题 + 作业
-│   ├── chaoxing/              看课 + 考试答题 + 检测文档
-│   └── yuketang/              WebSocket 拦截 + 实时题 + 看课
-├── skills/                    给 Agent 的三平台操作技能包
-│   ├── platform-zhihuishu/SKILL.md
-│   ├── platform-chaoxing/SKILL.md
-│   └── platform-yuketang/SKILL.md
+├── dist/
+│   └── rui-course-assistant.user.js   唯一正式产物（三平台单文件）
+├── packages/
+│   ├── base/base-ocs.user.js          OCS 内核底座（唯一构建输入）
+│   ├── zhihuishu/                     自研智慧树包（增强逻辑来源，独立产物）
+│   ├── chaoxing/                      学习通看课 + 考试答题 + 检测文档
+│   └── yuketang/                      WebSocket 拦截 + 实时题 + 看课
 ├── scripts/
-│   ├── detect.js              按 URL 识别平台与风险
-│   ├── build-all.js           一键构建三平台（自动合并单文件）
-│   ├── build-unified.js       三平台产物 → 单文件
-│   ├── check-wiring.js        面板接线检查（按钮绑定 / 反馈）
-│   └── verify.js              产物验收（完成判别标准）
-├── platforms.json             平台注册表
-├── SKILL.md                   Agent 技能入口
+│   ├── build-dist.js                  统一版构建（替换 + 末尾追加模块）
+│   ├── theme-v2.js                    主题令牌 v2
+│   ├── enhance-modules.js             5 个并入的增强能力（独立 IIFE）
+│   ├── verify.js                      产物验收
+│   ├── check-wiring.js                按钮接线检查（含 OCS 首页按钮组）
+│   ├── qa-buttons.js                  按钮点击 E2E
+│   └── qa-release.js                  三平台截图 + 增强模块验收
+├── docs/qa-screenshots-2.5.0/         三平台真浏览器截图
+├── skills/                            给 Agent 的三平台操作技能包
 └── README.md
 ```
 
 ### 开发
 
 ```bash
-node scripts/detect.js --list          # 看能力矩阵
-node scripts/build-all.js              # 构建全部
-node scripts/build-all.js zhihuishu    # 只构建一个
-node scripts/verify.js                 # 验收产物
-node scripts/check-wiring.js           # 面板接线检查（按钮绑定 / 反馈）
+node scripts/build-dist.js      # 构建统一版（v2.5.0）
+node scripts/verify.js          # 产物验收 41 项
+node scripts/check-wiring.js    # 按钮接线 29 项
+node scripts/qa-buttons.js      # 按钮点击 E2E 15 项
+node scripts/qa-release.js      # 三平台截图 + 增强模块 35 项
 ```
 
 各平台包内可独立构建（智慧树 `node build.js`，雨课堂 `npm install && npm run build`）。

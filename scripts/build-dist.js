@@ -20,7 +20,7 @@ const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'packages/base/base-ocs.user.js');
 const OUT = path.join(ROOT, 'dist/rui-course-assistant.user.js');
 
-const VERSION = '2.5.0';
+const VERSION = '2.6.0';
 const HOME = 'https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper';
 const RAW =
   'https://cdn.jsdelivr.net/gh/huanweide/zhihuishu-yuketang-xuexitong-helper@master/dist/rui-course-assistant.user.js';
@@ -157,150 +157,8 @@ const REPLACEMENTS = [
 ];
 
 /* ---------------- 2.5 前端皮肤覆盖（注入到 STYLE 末尾） ---------------- */
-const RUI_THEME = `
-/* ================= ReTri 主题覆盖（仅观感，不改逻辑） ================= */
-:host, :root {
-	font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-}
-/* ---- 窗口外壳：更轻的圆角与阴影 ---- */
-container-element {
-	border-radius: 12px !important;
-	border: 1px solid rgba(0,0,0,.06) !important;
-	box-shadow: 0 18px 48px -18px rgba(24,20,40,.4) !important;
-	overflow: hidden;
-}
-/* ---- 头部：品牌暖橙 ---- */
-header-element {
-	background: linear-gradient(135deg, #FF8A3D 0%, #FF5F6D 100%) !important;
-	color: #fff !important;
-	padding: 6px 8px 0 !important;
-	border-radius: 12px 12px 0 0 !important;
-}
-header-element .profile {
-	color: #fff !important;
-	font-weight: 700 !important;
-	font-size: 13px !important;
-	letter-spacing: .3px;
-	max-width: 160px;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-header-element .dropdown-trigger-element {
-	color: #fff !important;
-	background: rgba(255,255,255,.18) !important;
-	border: 1px solid rgba(255,255,255,.28) !important;
-	border-radius: 999px !important;
-	padding: 2px 10px !important;
-	text-decoration: none !important;
-	font-size: 12px;
-	line-height: 20px;
-}
-header-element .dropdown-trigger-element:hover {
-	background: rgba(255,255,255,.32) !important;
-}
-header-element .dropdown.active .dropdown-trigger-element {
-	background: #fff !important;
-	color: #E85D1F !important;
-}
-/* ---- 下拉浮层：必须显式给深色文字 ----
- * 浮层挂在 header-element 内且白底，若不给 color 会继承 header 的白色
- * → 白底白字隐形（v2.2.1「更多」菜单丢文字的根因） */
-header-element .dropdown-content {
-	background: #fff !important;
-	color: #333 !important;
-	border-radius: 10px !important;
-	box-shadow: 0 10px 28px rgba(0,0,0,.18) !important;
-	padding: 6px 8px !important;
-	border: 1px solid rgba(0,0,0,.06);
-}
-header-element .dropdown-content .dropdown-option {
-	color: #444 !important;
-	border-radius: 6px;
-	padding: 6px 10px !important;
-	font-size: 13px;
-	line-height: 20px;
-}
-header-element .dropdown-content .dropdown-option:hover {
-	background: #FFF1E6 !important;
-	color: #E85D1F !important;
-}
-header-element .dropdown-content .dropdown-option.active {
-	background: rgba(255,138,61,.12) !important;
-	color: #E85D1F !important;
-}
-header-element .switch {
-	color: #fff !important;
-	border-radius: 6px;
-}
-header-element .switch:hover {
-	background: rgba(255,255,255,.2) !important;
-}
-header-element .extra-menu-bar {
-	border-top: 1px solid rgba(255,255,255,.22) !important;
-	padding-top: 5px !important;
-}
-header-element .extra-menu-bar .script-panel-link {
-	border-radius: 999px !important;
-	border: 1px solid rgba(255,255,255,.4) !important;
-	background: rgba(255,255,255,.1) !important;
-	color: #fff !important;
-	padding: 2px 10px !important;
-	font-size: 12px;
-}
-header-element .extra-menu-bar .script-panel-link:hover {
-	background: rgba(255,255,255,.26) !important;
-}
-header-element .extra-menu-bar .script-panel-link.active {
-	background: #fff !important;
-	border-color: #fff !important;
-	color: #E85D1F !important;
-}
-/* ---- 正文 ---- */
-script-panel-element {
-	border-radius: 0 0 12px 12px !important;
-	padding: 0 10px 12px !important;
-}
-script-panel-element .script-panel-body {
-	padding: 2px 6px !important;
-}
-.notes {
-	border-radius: 8px !important;
-	background: #FFF6F0 !important;
-	border-left: 3px solid #FF8A3D !important;
-}
-.card {
-	border-radius: 10px !important;
-}
-/* ---- 控件 ---- */
-button,
-[class*="base-style-button"],
-[class*="base-style-active-form-control"] {
-	border-radius: 8px !important;
-	transition: background .12s ease, border-color .12s ease, color .12s ease, transform .12s ease, box-shadow .12s ease;
-}
-button:hover,
-[class*="base-style-button"]:hover {
-	transform: translateY(-1px);
-}
-button:active,
-[class*="base-style-button"]:active {
-	transform: scale(.98);
-}
-/* 点击脉冲：顶部下拉只在 hover 展开，点击原本无反应，补一段可见动画 */
-@keyframes rei-tap-pulse {
-	0% { transform: scale(1); }
-	45% { transform: scale(.9); }
-	100% { transform: scale(1); }
-}
-header-element .dropdown-trigger-element.tap-pulse { animation: rei-tap-pulse .28s ease; }
-header-element .extra-menu-bar .script-panel-link:active { transform: scale(.93); }
-.base-style-switch:checked { background: #FF8A3D !important; }
-/* ---- 滚动条 ---- */
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-thumb { background: rgba(0,0,0,.18); border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,.28); }
-`;
+const { THEME_V2 } = require('./theme-v2');
+const RUI_THEME = THEME_V2
 
 const styleRe = /const STYLE = `([\s\S]*?)`;/;
 if (styleRe.test(text)) {
@@ -979,7 +837,9 @@ const PRINT_MODULE = `
 })();
 `;
 
-text = text + '\n' + MERGE_UI_MODULE + '\n' + SELFGUARD_MODULE + '\n' + PRINT_MODULE;
+const { ENHANCE_MODULES } = require('./enhance-modules');
+
+text = text + '\n' + MERGE_UI_MODULE + '\n' + SELFGUARD_MODULE + '\n' + PRINT_MODULE + '\n' + ENHANCE_MODULES;
 
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, text, 'utf8');
