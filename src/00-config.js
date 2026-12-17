@@ -39,7 +39,7 @@
     //   加上这个与官方客户端同款的节奏，能把「挂机」特征进一步拉向「真人在看」。
     //   暂停期间：不计学习时长（习惯分只算真实观看）、不判卡死、不唤醒，
     //   到期由主循环的 ensurePlaying 自然恢复。
-    humanPause: true,        // 总开关
+    humanPause: false,       // 总开关：无人值守时不要把正在播放的视频故意暂停
     humanPauseChance: 0.003, // 每个主循环 tick（2 秒）的触发概率（0.3% ≈ 平均二十多分钟一次）
     humanPauseMinSec: 30,    // 单次暂停时长随机下限（秒）
     humanPauseMaxSec: 90,    // 单次暂停时长随机上限（秒）
@@ -97,7 +97,7 @@
 
     // 在场感知 / 人类化（round-58）：用户在场时让权，离开/挂机才接管
     // —— 真人在场却脚本代劳，是最扎眼的自动化指纹；只在你离开时动才最像挂机托管。
-    yieldToUser: true,   // 总开关：用户在场即让权（不抢答/不抢切课）
+    yieldToUser: false,  // 总开关：只做自动看课，不因鼠标/焦点变化让权或停手
     userIdleSec: 90,     // 静默多久算「人走开了」（秒）；隐藏标签页一律算离场
 
     // 答题前延迟（round-58）：改成随机区间，固定值=机器特征
@@ -205,13 +205,15 @@
    * 导致「代码改了默认但用户端不生效」。
    * 每次重要默认值变更就把 CONFIG_REV +1，并把变更项写进 FORCE_UPGRADE。
    */
-  const CONFIG_REV = 6;
+  const CONFIG_REV = 7;
   const FORCE_UPGRADE = {
     autoAnswer: true,     // v0.3.0：全自动要求，默认开启
     gatedRandom: false,   // v0.3.1：默认不再随机蒙答案（蒙错不可逆），宁漏勿错
     autoCourseHop: true,  // v0.5.x：课程中心调度新功能，默认开，老用户也强制升级拿到
     autoCoursePick: true, // v0.5.x：同上
     autoLearn: true,      // v0.6.64：自动学习总开关默认开启（一进课程中心即自动学未完成课）
+    yieldToUser: false,   // v0.6.73：连续自动化，不再因人在场而暂停推进
+    humanPause: false,    // v0.6.73：取消随机主动暂停，避免打断长视频播放
     // 注意：autoExam 故意【不】放进 FORCE_UPGRADE。
     // 它的承诺是「默认关闭」，强推会把老用户的 configRev 升级顺便改成 true，
     // 等于偷偷打开了自动答题 —— 破坏承诺，也会让用户在不知情下被代答。

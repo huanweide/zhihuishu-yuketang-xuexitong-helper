@@ -21,7 +21,13 @@
   if (ZHS.__mod16_selfguard) return;
   ZHS.__mod16_selfguard = true;
 
-  const DETECT_PAT = /检测到异常脚本|请关闭插件|异常脚本/;
+  // 只认「对方明确报错」：反脚本校验或平台直接给出的异常/错误提示。
+  // 进度慢、缓冲久、进度暂为 0% 一律不算错误，绝不触发这里。
+  const DETECT_PAT = new RegExp([
+    '检测到异常脚本', '请关闭插件', '异常脚本', '检测到作弊', '请勿使用脚本', '禁止使用脚本',
+    '操作存在异常', '系统异常', '系统错误', '服务器错误', '服务器异常', '服务不可用',
+    '请求失败', '请求异常', '接口异常', '页面出错', '载入失败',
+  ].join('|'));
   const ACTION_WARN_AT = 3;      // 同类危险动作第几次开始提示
   const FULL_SCAN_MS = 8000;     // 全量兜底扫描间隔
 
@@ -77,13 +83,25 @@
     if (ZHS.Log) ZHS.Log.warn('[自检] ' + msg);
   }
 
-  /** 熔断：本次会话不再合成点击 */
+  /** 熔断：平台明确报错后，暂停播放并停掉整个自动主循环；本次会话不再自动续跑 */
   function trip(source) {
     if (blocked) return;
     blocked = true;
     blockedAt = Date.now();
-    if (ZHS.Log) ZHS.Log.warn('[自检] 触发熔断：' + source);
-    alertOnce('检测到平台反脚本校验，已停止合成点击。剩下的请手动完成。', 0);
+    // 立即停住正在播放的音视频，避免主循环停止后视频还在继续。
+    try {
+      document.querySelectorAll('video, audio').forEach((m) => {
+        try { if (!m.paused) m.pause(); } catch (e) {}
+      });
+    } catch (e) {}
+    // 把「平台报错」接到调度器的永久停机原因，自动启动/自愈都不得越过。
+    try {
+      if (ZHS.Scheduler && typeof ZHS.Scheduler.stop === 'function') {
+        ZHS.Scheduler.stop('platform-error');
+      }
+    } catch (e) {}
+    if (ZHS.Log) ZHS.Log.error('[自检] 平台报错，已停止自动看课：' + source);
+    alertOnce('检测到平台报错，已停止自动看课并暂停播放。处理页面报错后如需重试，请手动点「启动」。', 0);
   }
 
   function textLooksDetected(t) {

@@ -11,8 +11,8 @@
   const U = ZHS.Util;
 
   let initialized = false;
+  let booting = false;
   let bootTries = 0;
-  const BOOT_MAX_TRIES = 3;
 
   /**
    * round-14：面板外兜底提示条。
@@ -58,10 +58,13 @@
    * 现在改成三件事：
    *   1. 成功跑完才算初始化完成（initialized 移到末尾）
    *   2. 失败要看得见：先把面板挂上再报错，用户至少知道脚本在
-   *   3. 允许重试（最多 3 次），失败后交给 watchSpa 在 DOM 稳定时再来
+   *   3. 允许一直重试（不设次数上限），失败后交给 watchSpa 在 DOM 稳定时再来；
+   *      只有平台明确报错并由 SelfGuard 停机才终止自动流程
    */
   async function boot() {
-    if (initialized || bootTries >= BOOT_MAX_TRIES) return;
+    if (initialized || booting) return;
+    if (ZHS.SelfGuard && ZHS.SelfGuard.isBlocked && ZHS.SelfGuard.isBlocked()) return;
+    booting = true;
     bootTries++;
     try {
       await bootOnce();
@@ -73,15 +76,17 @@
       if (msg === 'NO_VIDEO_YET') {
         ZHS.Log.info('尚未进入播放页（无视频元素），进入课程后自动启动');
       } else {
-        ZHS.Log.error('初始化失败（第 ' + bootTries + '/' + BOOT_MAX_TRIES + ' 次）：' + msg);
+        ZHS.Log.error('初始化失败（第 ' + bootTries + ' 次）：' + msg);
         try {
           if (ZHS.panel) {
             ZHS.panel.mount();
             ZHS.panel.alert('脚本启动异常：' + msg + '。可刷新页面重试，或在控制台执行 zhs.boot()', 'error', 15000);
-          }
+            }
         } catch (e2) { /* 连面板都挂不上，只能留在日志里 */ }
-        if (bootTries < BOOT_MAX_TRIES) ZHS.Log.info('将在页面 DOM 变化后自动重试启动');
+        ZHS.Log.info('将在页面 DOM 变化后继续自动重试启动（不设次数上限）');
       }
+    } finally {
+      booting = false;
     }
   }
 
@@ -218,7 +223,7 @@
         ZHS.Resume.bindVideo(v, ZHS.state.courseId, ZHS.state.lessonKey);
       }
       // 页面还没初始化但出现视频 → 补启动（含启动失败后的重试，受次数上限约束）
-      if (!initialized && bootTries < BOOT_MAX_TRIES && v) boot();
+      if (!initialized && v) boot();
       // round-14：瞬时故障（目录临时读不到 / 节点临时定位不到 / 连点无反应）导致的停机，
       // 在视频恢复后允许受限自愈重启；用户主动停 / 达标停不受影响（内部有原因判定与冷却/次数上限）
       if (ZHS.Scheduler && ZHS.Scheduler.tryResumeAfterTransientStop) {

@@ -45,8 +45,7 @@
   const PROGRESS_RECHECK_MS = 10000;
   // 平台「视为已完成」的进度阈值（与目录判定同源，见 src/01-util.js 的 ZHS.Const.FINISH_PCT）
   const FINISH_PCT = (ZHS.Const && ZHS.Const.FINISH_PCT) || 91;
-  // 视频已放完、平台进度却一直读到 0% 时最多等这么久；超过就停手交人，绝不静默跳过整节
-  const ZERO_PROGRESS_GIVEUP_MS = 3 * 60 * 1000;
+  // 平台异步入账可能很慢。进度为 0% 时只做节流提示并继续等，绝不按超时停手。
 
   // ===== 守卫预算上限 =====
   // 弹题/阻塞弹窗这两条守卫仍在 await 上设上限：任何一处永久 await 都会把 2 秒一轮的主循环吊死。
@@ -86,6 +85,14 @@
       //   ②总结报告里的「总耗时 / 切换课时数」只统计自愈之后的一段，明显少算。
       const resume = !!(opts && opts.resume);
       if (this._timer) return;
+      // 平台明确报错后，只有用户手动点「启动」才允许重新尝试。
+      // 自动续跑、SPA 变化、boot 补启动一律不得越过这道错误闸门。
+      if (manual) {
+        try { if (ZHS.SelfGuard && ZHS.SelfGuard.reset) ZHS.SelfGuard.reset(); } catch (e) {}
+      } else if (ZHS.SelfGuard && ZHS.SelfGuard.isBlocked && ZHS.SelfGuard.isBlocked()) {
+        ZHS.Log.warn('平台已报错，自动启动被拦截；请先处理页面报错，再手动点「启动」');
+        return;
+      }
       if (this._halted && !manual) {
         ZHS.Log.debug('此前已判定停止，自动启动被忽略（如需重跑请手动点「启动」）');
         return;
@@ -94,9 +101,6 @@
       ZHS.state.running = true;
       // round-58：在场感知监听常驻挂载（幂等）。用户在场=让权、离场=接管的第一手信号。
       try { if (ZHS.Presence && ZHS.Presence.bind) ZHS.Presence.bind(); } catch (e) {}
-      // round-34：主循环启动时同步拉起防卡死看门狗（停止时由 stop() 一并清理定时器）
-      try { if (ZHS.Guard && ZHS.Guard.start) ZHS.Guard.start(); } catch (e) {}
-
       // round-16【P1/P2 关键修正】：必须区分两类计数器，不能一刀切「保留」或「重置」——
       //   · 成果计数器（startedAt / _navCount / _completedThisRun）：
       //     自愈恢复要**保留**，否则「看 N 节就停」永远凑不够阈值、总结总耗时少算。
@@ -242,8 +246,6 @@
       }
       this._disposeDialogObserver();   // round-31：停主循环时一并卸载弹题监听
       ZHS.state.running = false;
-      // round-34：主循环停止时同步停掉防卡死看门狗，避免残留定时器
-      try { if (ZHS.Guard && ZHS.Guard.stop) ZHS.Guard.stop(); } catch (e) {}
       // round-46 续修：停机即清「模拟离座」幽灵态。拟人暂停只在主循环活跃期有意义，
       // 残留的 _humanPauseUntil 会在重启后短暂挡住 ensurePlaying（最多 90s 视频冻住）。
       try { if (ZHS.Player && ZHS.Player.resetHumanPause) ZHS.Player.resetHumanPause(); } catch (e) {}
@@ -251,13 +253,24 @@
       this._haltReason = reason;
       // 只有「用户停 / 达标停」才彻底封死；瞬时故障停允许 tryResumeAfterTransientStop 救回
       this._halted = (reason !== 'transient');
-      if (reason === 'transient') this._transientStoppedAt = Date.now();
+      if (this._transientRetryTimer) {
+        clearTimeout(this._transientRetryTimer);
+        this._transientRetryTimer = null;
+      }
+      if (reason === 'transient') {
+        this._transientStoppedAt = Date.now();
+        // 不依赖 DOM 再次变化：冷却到点主动尝试恢复，次数不设上限。
+        this._transientRetryTimer = setTimeout(() => {
+          this._transientRetryTimer = null;
+          this.tryResumeAfterTransientStop();
+        }, 15500);
+      }
       ZHS.Log.info('主循环已停止' + (reason === 'transient' ? '（瞬时故障，将在条件恢复后尝试自愈）' : ''));
     },
 
     /**
      * 瞬时故障停机后的受限自愈（round-14）：
-     * 仅当「上一次停机原因是 transient」+ 过了冷却期 + 未超次数上限 + 视频元素就绪时，
+     * 仅当「上一次停机原因是 transient」+ 过了冷却期 + 平台未报错时，
      * 才走 start({manual:true}) 把主循环拉起来。
      *
      * 安全边界（关键）：用户主动停 / 达标停 → _haltReason 不是 'transient'，
@@ -266,18 +279,19 @@
     tryResumeAfterTransientStop() {
       if (this._timer) return false;                             // 已在跑
       if (this._haltReason !== 'transient') return false;        // 非瞬时故障停 → 不救
-      const TRANSIENT_COOLDOWN_MS = 60000;                       // 冷却 60s，防高频空转
-      const TRANSIENT_MAX = 3;                                   // 本轮最多自愈 3 次
-      if (Date.now() - (this._transientStoppedAt || 0) < TRANSIENT_COOLDOWN_MS) return false;
-      if ((this._transientReloads || 0) >= TRANSIENT_MAX) {
-        ZHS.Log.warn('瞬时故障已连续自愈 ' + TRANSIENT_MAX + ' 次仍未恢复，停止自动重试，请手动点「启动」');
-        if (ZHS.panel) ZHS.panel.alert('自动恢复多次未成功，已停止重试；请确认网络/页面正常后手动点「启动」', 'warn', 15000);
+      if (ZHS.SelfGuard && ZHS.SelfGuard.isBlocked && ZHS.SelfGuard.isBlocked()) return false;
+      const TRANSIENT_COOLDOWN_MS = 15000;                       // 冷却 15s，防高频空转
+      if (Date.now() - (this._transientStoppedAt || 0) < TRANSIENT_COOLDOWN_MS) {
+        // 冷却未到：重新排一拍，避免一次提前触发后永远不再尝试。
+        this._transientRetryTimer = setTimeout(() => {
+          this._transientRetryTimer = null;
+          this.tryResumeAfterTransientStop();
+        }, 5000);
         return false;
       }
-      const v = ZHS.state.videoEl || document.querySelector('video');
-      if (!v) return false;                                      // 视频还没回来，再等 DOM 变化
+      if (!document.body) return false;
       this._transientReloads = (this._transientReloads || 0) + 1;
-      ZHS.Log.info('检测到瞬时故障停机，视频已恢复，尝试自动重启（第 ' + this._transientReloads + ' 次）');
+      ZHS.Log.info('检测到瞬时故障停机，尝试自动重启（第 ' + this._transientReloads + ' 次，不设次数上限）');
       // round-15【A2】：必须传 resume:true —— 这是「故障后的续跑」而非「新一轮」，
       // 不能让 start 把已完成节数 / 开始时间 / 切换课时的统计清零。
       this.start({ manual: true, resume: true });
@@ -333,7 +347,9 @@
      * @returns {boolean}
      */
     _shouldYield() {
-      try { return !!(ZHS.Presence && ZHS.Presence.shouldYield()); } catch (e) { return false; }
+      // 自动看课不因鼠标移动、窗口焦点、标签页切换而让权；
+      // 否则用户一操作电脑，自动切课就停住。仅平台明确报错才停。
+      return false;
     },
 
     /** 让权态的节流日志：用户在场时每 30s 最多提示一次，避免刷屏 */
@@ -858,8 +874,8 @@
         // 平台规则（Autovisor issue #92）—— 人机验证未通过时，之后的学习进度全部作废。
         // 此时进度会一直是 0%，旧实现于是飞快地把整节跳过去，
         // 用户既没学到、平台也没记到，观感就是「跳得挺欢、课一节没算上」。
-        // 新实现：先给平台一次异步上报的机会；仍为 0 就不跳、只提醒；
-        // 超过 ZERO_PROGRESS_GIVEUP_MS 就停手交人。宁可停住让人看见，也不静默白看。
+        // 新实现：先给平台一次异步上报的机会；仍为 0 就不跳、只提醒并持续等待。
+        // 不按超时停手：平台入账慢不是错误，只有平台明确报错（SelfGuard）才停。
         if (progress <= 0) {
           const now = Date.now();
           if (!this._zeroSince) this._zeroSince = now;
@@ -869,25 +885,15 @@
             ZHS.Log.info('视频已放完，平台尚未上报进度（已等 ' + Math.round(waited / 1000) + ' 秒），再等一轮');
             return;
           }
-          if (waited < ZERO_PROGRESS_GIVEUP_MS) {
-            // 主循环 2 秒一轮，提示必须节流，否则刷屏
-            if (now - (this._zeroNotifiedAt || 0) > 30000) {
-              this._zeroNotifiedAt = now;
-              ZHS.Log.warn('视频已放完，但平台进度仍为 0%。常见原因：安全验证未完成（此期间的进度平台不会记录）。已停止切换课时，继续等待。');
-              if (ZHS.panel) {
-                ZHS.panel.alert('视频已放完，但平台没记录进度（0%）。多半是安全验证没过——请看看页面上有没有验证弹窗。脚本不会跳过这一节，避免白看。', 'warn', 15000);
-              }
+          // 主循环 2 秒一轮，提示必须节流，否则刷屏。
+          // 这里只提示、不改变运行状态：继续等平台入账或平台自己报错。
+          if (now - (this._zeroNotifiedAt || 0) > 30000) {
+            this._zeroNotifiedAt = now;
+            ZHS.Log.warn('视频已放完，但平台进度仍为 0%。未收到平台报错，自动流程保持运行并继续等待（不会跳过本节）。');
+            if (ZHS.panel) {
+              ZHS.panel.alert('视频已放完，平台尚未记录进度（0%）。脚本仍在等待平台返回，不会跳过这一节，也不会因此停机。', 'warn', 15000);
             }
-            return;
           }
-          // 超过放弃阈值：停手 + 明确告知，绝不静默跳过
-          this._zeroSince = 0;
-          this._zeroNotifiedAt = 0;
-          ZHS.Log.error('平台进度持续为 0% 超过 ' + Math.round(ZERO_PROGRESS_GIVEUP_MS / 1000) + ' 秒，已停止自动跳转，请人工确认该课时。');
-          if (ZHS.panel) {
-            ZHS.panel.alert('平台进度一直是 0%，脚本已停手（不再跳课）。请手动检查：页面上是否有安全验证？这一节是否真的播完了？处理完可点「启动」重来。', 'error', 20000);
-          }
-          this.stop('zero-progress');
           return;
         }
         // 读到有效进度 → 复位 0% 计时与提示节流
