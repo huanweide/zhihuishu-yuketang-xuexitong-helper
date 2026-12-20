@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Rui · 瑞的网课助手（智慧树）
 // @namespace    https://github.com/huanweide/zhihuishu-helper
-// @version      0.6.73
+// @version      0.6.74
 // @description  智慧树自动播放 + 断点续播 + AI 自动答题 + 全自动看完收尾
 // @author       ReTri
 // 带子域与裸域都写上：只写通配子域匹配不到 https://zhihuishu.com/ 本身，
@@ -39,7 +39,7 @@
 
 /* ===== 构建注入 ===== */
 window.__ZHS_BUILD__ = window.__ZHS_BUILD__ || {};
-window.__ZHS_BUILD__.version = "0.6.73";
+window.__ZHS_BUILD__.version = "0.6.74";
 
 /* ===== 00-config.js ===== */
 /**
@@ -74,19 +74,19 @@ window.__ZHS_BUILD__.version = "0.6.73";
     skipFinished: true,  // 自动跳过已完成/未解锁节点
     speed: 1.5,          // 倍速，硬上限 1.5（2026-10-06 下调：更高倍速更易被风控盯上）
     mute: true,          // 静音
+    quiet: true,         // 静默：不往悬浮窗推横幅提示，只写日志（2026-12-20）
     nextDelayMin: 2,     // 切课随机延迟下限（秒），模拟人类
     nextDelayMax: 8,     // 切课随机延迟上限（秒）
 
-    // 拟人化随机暂停（round-45，依据 pjm314159/zhs 官方客户端的播放循环行为）:
-    //   官方客户端每轮播放循环有 0.25% 概率随机暂停 60 秒 —— 真人看课本来就会
-    //   中途离开（接水、回消息、走神）。机器挂机最显著的特征就是「匀速不停」，
-    //   加上这个与官方客户端同款的节奏，能把「挂机」特征进一步拉向「真人在看」。
-    //   暂停期间：不计学习时长（习惯分只算真实观看）、不判卡死、不唤醒，
-    //   到期由主循环的 ensurePlaying 自然恢复。
-    humanPause: false,       // 总开关：无人值守时不要把正在播放的视频故意暂停
-    humanPauseChance: 0.003, // 每个主循环 tick（2 秒）的触发概率（0.3% ≈ 平均二十多分钟一次）
-    humanPauseMinSec: 30,    // 单次暂停时长随机下限（秒）
-    humanPauseMaxSec: 90,    // 单次暂停时长随机上限（秒）
+    // 拟人化随机暂停：2026-12-20 起**已废弃并强制关闭**。
+    //   用户实测：长视频 / 连续课程场景下，任何主动暂停都是干扰。
+    //   现在全脚本只有一条播放契约 —— 检测到暂停才点一次继续，其余时间不碰播放器。
+    //   这四项保留只为兼容旧配置读写，读入时一律被 applyConfig 强制回 false / 0，
+    //   新代码不要再读它们、也不要复活这个行为。
+    humanPause: false,       // 已废弃：恒为 false
+    humanPauseChance: 0,     // 已废弃：恒为 0
+    humanPauseMinSec: 0,     // 已废弃
+    humanPauseMaxSec: 0,     // 已废弃
 
     // F2 断点续播
     resume: true,
@@ -300,6 +300,13 @@ window.__ZHS_BUILD__.version = "0.6.73";
     // 必须在返回前统一做，因为 get config() 每次读取都会走到这里，
     // 保证「直写存储」与「走 setConfig」两条路径拿到的都是干净布尔。
     normalizeBools(cfg);
+    // 2026-12-20 硬锁：拟人化随机暂停已废弃。
+    // 不依赖 configRev 迁移 —— 老存档里哪怕存着 humanPause: true，
+    // 这里每次读取都无条件压回 false / 0，保证「主动暂停」这条路径不可能复活。
+    cfg.humanPause = false;
+    cfg.humanPauseChance = 0;
+    cfg.humanPauseMinSec = 0;
+    cfg.humanPauseMaxSec = 0;
     // 章节范围夹逼：与 06c-exam.js 的 clampCh 对齐，防止越权范围。
     cfg.examChapterFrom = clampInt(cfg.examChapterFrom, 999);
     cfg.examChapterTo = clampInt(cfg.examChapterTo, 999);
@@ -322,6 +329,11 @@ window.__ZHS_BUILD__.version = "0.6.73";
     next.examChapterFrom = clampInt(next.examChapterFrom, 999);
     next.examChapterTo = clampInt(next.examChapterTo, 999);
     next.configRev = CONFIG_REV;
+    // 同 getConfig：写入路径也锁死已废弃的「主动暂停」，面板改也改不回来。
+    next.humanPause = false;
+    next.humanPauseChance = 0;
+    next.humanPauseMinSec = 0;
+    next.humanPauseMaxSec = 0;
     store(next);
     return next;
   }
@@ -2899,53 +2911,17 @@ window.__ZHS_BUILD__.version = "0.6.73";
      * @returns {boolean} 是否本次触发了暂停
      */
     maybeHumanPause(video) {
-      const cfg = ZHS.config;
-      if (!cfg.humanPause) return false;
-      const now = Date.now();
-
-      // 暂停到期：播报一次「回来了」（实际恢复由 ensurePlaying 负责）
-      //
-      // 【round-46 修订】播报加「视频确实处于暂停」守卫。
-      // 端到端对账发现的交叉缺陷：暂停期内若弹题插入，_handleDialog 答完弹题后
-      // 会把视频恢复播放（video.play()），而 _humanPauseUntil 尚未到期。到期时
-      // 若无条件播报「模拟离座结束，恢复播放」，就是一条**假播报**——视频早就
-      // 在播了，「离座」期间实际在处理弹题，语义全错。因此只有视频确实还暂停着
-      // （即这次暂停真的是「模拟离座」造成的）才播报；视频已在播则静默清零状态。
-      // （弹题路径上的 resetHumanPause 是主修复，这里是双保险。）
-      if (this._humanPauseUntil && now >= this._humanPauseUntil) {
-        if (!this._humanPauseResumeLogged && video && video.paused) {
-          this._humanPauseResumeLogged = true;
-          ZHS.Log.info('模拟离座结束（暂停约 ' + Math.round(this._humanPauseLastMs / 1000) + ' 秒），恢复播放');
-        }
-        this._humanPauseUntil = 0;
-        return false;
-      }
-      if (this._humanPauseUntil) return false;        // 暂停中，不重复触发
-      if (!video || video.paused || video.ended) return false;
-      if (!this.hasValidDuration(video)) return false;
-      if (video.currentTime < 10) return false;       // 刚开播不暂停
-
-      const chance = Number(cfg.humanPauseChance);
-      if (!(chance > 0) || Math.random() >= chance) return false;
-
-      const min = Math.max(5, Number(cfg.humanPauseMinSec) || 30);
-      const max = Math.max(min, Number(cfg.humanPauseMaxSec) || 90);
-      const dur = Math.round(min + Math.random() * (max - min));
-      this._humanPauseLastMs = dur * 1000;
-      this._humanPauseUntil = now + dur * 1000;
-      this._humanPauseResumeLogged = false;
-      // 温和交互层 P4（docs/31 D5）：真人「离座」是点暂停键再走——优先点播放器的
-      // 播放/暂停切换键（播放中点它 = 暂停，页面自己的代码改状态）；找不到按钮才
-      // 裸 video.pause() 兜底，行为不变。
-      if (!this._clickPlayToggle(video)) {
-        try { video.pause(); } catch (e) { /* 暂停失败不影响主流程 */ }
-      }
-      ZHS.Log.info('拟人化随机暂停：模拟真人中途离开，暂停 ' + dur + ' 秒后自动恢复'
-        + '（平台官方客户端同款节奏，降低挂机特征）');
-      return true;
+      // 2026-12-20 起永久停用：全脚本不允许任何「主动暂停」。
+      // 保留函数名与签名，只为兼容历史调用点（调度器 / 旧测试 / 面板），
+      // 行为恒为「什么都不做」。恢复函数名语义之前，先读 05-scheduler.js
+      // 里那段「只在检测到暂停时才点继续」的契约注释。
+      void video;
+      return false;
     },
 
-    /** 清除拟人暂停状态（切课/停机时调用，避免旧节的状态带到新节） */
+    /**
+     * 旧「模拟离座」状态清理（保留 API；状态字段已恒为 0，调用无副作用）
+     */
     resetHumanPause() {
       this._humanPauseUntil = 0;
       this._humanPauseResumeLogged = true;
@@ -3846,7 +3822,10 @@ window.__ZHS_BUILD__.version = "0.6.73";
       // `currentTime < 10` 守卫（L296）——刚切课视频从头播、currentTime < 10s，
       // 自然不触发；等播过 10s 再暂停已不算「刚切完」，语义正确。（注释于 round-48 修正，
       // 原「冷却期内根本不执行」表述不准确。）
-      if (cfg.autoPlay) ZHS.Player.maybeHumanPause(video);
+      // 2026-12-20 移除：「模拟离座」随机暂停（maybeHumanPause）。
+      // 用户实测结论：长视频 / 连续课程场景下，任何主动暂停都是干扰。
+      // 现在的契约只有一条 —— 只在「检测到视频已暂停」时点一次继续（ensurePlaying），
+      // 其余时间一律不碰播放器。不要在这里加回任何主动暂停逻辑。
 
       if (cfg.autoPlay) {
         ZHS.Player.setSpeed(video, cfg.speed);
@@ -6462,6 +6441,13 @@ window.__ZHS_BUILD__.version = "0.6.73";
      *   现在显式支持，调用方能控制重要提示停留多久。
      */
     alert(msg, type, durationMs) {
+      // 2026-12-20：静默模式（quiet，默认开）——只写日志，不往悬浮窗里推横幅。
+      // 用户诉求是「持续监听不干扰」，挂机时任何会跳出来的提示都算干扰；
+      // 真出问题看日志/看「最近动作」就够。想恢复横幅：设置里关掉「静默」。
+      if (ZHS.config && ZHS.config.quiet) {
+        ZHS.Log.info('[静默] ' + msg);
+        return;
+      }
       const box = this._shadow && this._shadow.querySelector('.wrap');
       if (!box) return;
       const el = box.querySelector('.alert');

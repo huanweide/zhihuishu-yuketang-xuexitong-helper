@@ -576,7 +576,10 @@
       // `currentTime < 10` 守卫（L296）——刚切课视频从头播、currentTime < 10s，
       // 自然不触发；等播过 10s 再暂停已不算「刚切完」，语义正确。（注释于 round-48 修正，
       // 原「冷却期内根本不执行」表述不准确。）
-      if (cfg.autoPlay) ZHS.Player.maybeHumanPause(video);
+      // 2026-12-20 移除：「模拟离座」随机暂停（maybeHumanPause）。
+      // 用户实测结论：长视频 / 连续课程场景下，任何主动暂停都是干扰。
+      // 现在的契约只有一条 —— 只在「检测到视频已暂停」时点一次继续（ensurePlaying），
+      // 其余时间一律不碰播放器。不要在这里加回任何主动暂停逻辑。
 
       if (cfg.autoPlay) {
         ZHS.Player.setSpeed(video, cfg.speed);

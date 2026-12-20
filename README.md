@@ -7,7 +7,7 @@
 <p><b>智慧树 / 知到 · 超星学习通 · 雨课堂</b><br>
 一个悬浮窗，把课看完。</p>
 
-<a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.2.1-brightgreen" alt="version"></a>
+<a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.7.1-brightgreen" alt="version"></a>
 <a href="https://www.tampermonkey.net/"><img src="https://img.shields.io/badge/Tampermonkey-userscript-orange" alt="Tampermonkey"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="MIT"></a>
 
@@ -22,10 +22,11 @@
 1. 浏览器装 [Tampermonkey](https://www.tampermonkey.net/)（Chrome / Edge / Firefox 都行）
 2. 点下面的链接 → Tampermonkey 弹出安装页 → 点「安装」
 
-**https://cdn.jsdelivr.net/gh/huanweide/zhihuishu-yuketang-xuexitong-helper@master/dist/rei-course-assistant.user.js**
+**https://cdn.jsdelivr.net/gh/huanweide/zhihuishu-yuketang-xuexitong-helper@master/dist/rui-course-assistant.user.js**
 
-> 装之前先把旧版（木金网课助手、旧的 Rui / 智慧树助手）在 Tampermonkey 里全部删掉。
+> 这是 v2.7.1 新包（脚本名 `ReTri · 网课助手`）。装之前先把旧版（木金网课助手、旧的 Rui / rei 2.2.1 助手、智慧树助手）在 Tampermonkey 里全部删掉。
 > 两个脚本同时存在会抢页面 DOM，表现就是「点了没反应」。
+> v2.7.1 起：雨课堂 AI 学伴页只做「暂停了就续播」，不再把进度拉回 1 秒、不再弹前端提示、不再主动随机暂停。
 
 打不开直链就去 [Releases](https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper/releases) 下载同名文件，直接拖进浏览器。
 

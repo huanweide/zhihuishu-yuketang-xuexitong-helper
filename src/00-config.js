@@ -30,19 +30,19 @@
     skipFinished: true,  // 自动跳过已完成/未解锁节点
     speed: 1.5,          // 倍速，硬上限 1.5（2026-10-06 下调：更高倍速更易被风控盯上）
     mute: true,          // 静音
+    quiet: true,         // 静默：不往悬浮窗推横幅提示，只写日志（2026-12-20）
     nextDelayMin: 2,     // 切课随机延迟下限（秒），模拟人类
     nextDelayMax: 8,     // 切课随机延迟上限（秒）
 
-    // 拟人化随机暂停（round-45，依据 pjm314159/zhs 官方客户端的播放循环行为）:
-    //   官方客户端每轮播放循环有 0.25% 概率随机暂停 60 秒 —— 真人看课本来就会
-    //   中途离开（接水、回消息、走神）。机器挂机最显著的特征就是「匀速不停」，
-    //   加上这个与官方客户端同款的节奏，能把「挂机」特征进一步拉向「真人在看」。
-    //   暂停期间：不计学习时长（习惯分只算真实观看）、不判卡死、不唤醒，
-    //   到期由主循环的 ensurePlaying 自然恢复。
-    humanPause: false,       // 总开关：无人值守时不要把正在播放的视频故意暂停
-    humanPauseChance: 0.003, // 每个主循环 tick（2 秒）的触发概率（0.3% ≈ 平均二十多分钟一次）
-    humanPauseMinSec: 30,    // 单次暂停时长随机下限（秒）
-    humanPauseMaxSec: 90,    // 单次暂停时长随机上限（秒）
+    // 拟人化随机暂停：2026-12-20 起**已废弃并强制关闭**。
+    //   用户实测：长视频 / 连续课程场景下，任何主动暂停都是干扰。
+    //   现在全脚本只有一条播放契约 —— 检测到暂停才点一次继续，其余时间不碰播放器。
+    //   这四项保留只为兼容旧配置读写，读入时一律被 applyConfig 强制回 false / 0，
+    //   新代码不要再读它们、也不要复活这个行为。
+    humanPause: false,       // 已废弃：恒为 false
+    humanPauseChance: 0,     // 已废弃：恒为 0
+    humanPauseMinSec: 0,     // 已废弃
+    humanPauseMaxSec: 0,     // 已废弃
 
     // F2 断点续播
     resume: true,
@@ -256,6 +256,13 @@
     // 必须在返回前统一做，因为 get config() 每次读取都会走到这里，
     // 保证「直写存储」与「走 setConfig」两条路径拿到的都是干净布尔。
     normalizeBools(cfg);
+    // 2026-12-20 硬锁：拟人化随机暂停已废弃。
+    // 不依赖 configRev 迁移 —— 老存档里哪怕存着 humanPause: true，
+    // 这里每次读取都无条件压回 false / 0，保证「主动暂停」这条路径不可能复活。
+    cfg.humanPause = false;
+    cfg.humanPauseChance = 0;
+    cfg.humanPauseMinSec = 0;
+    cfg.humanPauseMaxSec = 0;
     // 章节范围夹逼：与 06c-exam.js 的 clampCh 对齐，防止越权范围。
     cfg.examChapterFrom = clampInt(cfg.examChapterFrom, 999);
     cfg.examChapterTo = clampInt(cfg.examChapterTo, 999);
@@ -278,6 +285,11 @@
     next.examChapterFrom = clampInt(next.examChapterFrom, 999);
     next.examChapterTo = clampInt(next.examChapterTo, 999);
     next.configRev = CONFIG_REV;
+    // 同 getConfig：写入路径也锁死已废弃的「主动暂停」，面板改也改不回来。
+    next.humanPause = false;
+    next.humanPauseChance = 0;
+    next.humanPauseMinSec = 0;
+    next.humanPauseMaxSec = 0;
     store(next);
     return next;
   }

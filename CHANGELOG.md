@@ -1,5 +1,14 @@
 # 更新日志
 
+## [0.6.74] - 2026-12-20
+> 关闭完全无用的主动暂停：只保留「发现视频暂停 → 让它继续」
+
+### 改动
+- 「拟人随机暂停」永久停用：`maybeHumanPause()` 恒返回 `false`，不再调用 `video.pause()`；默认值 `humanPause=false`、`humanPauseChance=0`、`humanPauseMin/Max=0`
+- 硬锁：`getConfig()` 与 `saveConfig()` 末尾强制 `humanPause=false`，旧存档/localStorage 里的 `true` 一律无效
+- 新增默认静默 `quiet: true`：横幅/提示改为只写日志，不再往页面上弹
+- 配套三平台包同步升级：`rui-course-assistant.user.js` v2.7.1（雨课堂 AI 学伴 `ai_watch` 静默守护：不 seek 回 1 秒、不弹提示、不展开目录、不自动点下一节）
+
 ## [0.6.73] - 2026-12-17
 > 取消按无进展/超时停机：只做自动看课，只有平台明确报错才停
 

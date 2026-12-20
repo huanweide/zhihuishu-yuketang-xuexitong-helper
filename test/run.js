@@ -2877,18 +2877,20 @@ const _round45 = (async () => {
     const ZHS = win.ZHS;
     const P = ZHS.Player;
     ok('Player 已挂载', !!P);
-    ok('maybeHumanPause 已提供', typeof P.maybeHumanPause === 'function');
+    ok('maybeHumanPause 仍提供（兼容旧调用点）', typeof P.maybeHumanPause === 'function');
     ok('isHumanPausing 已提供', typeof P.isHumanPausing === 'function');
 
-    // 默认值（配置层）
-    eq('默认开启拟人暂停', ZHS.config.humanPause, true);
-    eq('默认触发概率 0.003（约二十多分钟一次）', ZHS.config.humanPauseChance, 0.003);
-    eq('默认暂停下限 30s', ZHS.config.humanPauseMinSec, 30);
-    eq('默认暂停上限 90s', ZHS.config.humanPauseMaxSec, 90);
-    // 布尔归一化（脏数据不许把开关偷偷打开/关死）
-    ZHS.setConfig({ humanPause: 'false' });
-    eq('humanPause 脏字符串被归一化为 false', ZHS.config.humanPause, false);
+    // 2026-12-20 新契约：拟人化随机暂停永久停用。
+    // 全脚本只允许「检测到暂停 → 点一次继续」，不允许任何主动暂停。
+    eq('配置层 humanPause 恒为 false', ZHS.config.humanPause, false);
+    eq('配置层 humanPauseChance 恒为 0', ZHS.config.humanPauseChance, 0);
+    eq('配置层 humanPauseMinSec 恒为 0', ZHS.config.humanPauseMinSec, 0);
+    eq('配置层 humanPauseMaxSec 恒为 0', ZHS.config.humanPauseMaxSec, 0);
+
+    // 写入路径也锁死：哪怕面板/存档把开关设成 true + 概率 1，读回来仍是关
     ZHS.setConfig({ humanPause: true, humanPauseChance: 1 });
+    eq('写入 humanPause=true 后被强制压回 false', ZHS.config.humanPause, false);
+    eq('写入 humanPauseChance=1 后被强制压回 0', ZHS.config.humanPauseChance, 0);
 
     const v = win.document.querySelector('video');
     Object.defineProperty(v, 'paused', { value: false, configurable: true });
@@ -2896,66 +2898,18 @@ const _round45 = (async () => {
     Object.defineProperty(v, 'duration', { value: 600, configurable: true });
     Object.defineProperty(v, 'currentTime', { value: 120, configurable: true });
 
-    // chance=1 → 必触发
-    const triggered = P.maybeHumanPause(v);
-    ok('chance=1 时必触发暂停', triggered === true, String(triggered));
-    ok('触发后进入拟人暂停期', P.isHumanPausing() === true);
-    ok('暂停截止时间已排到未来', P._humanPauseUntil > Date.now());
-    // 暂停期内再调不重复触发（不叠加、不续期）
-    const again = P.maybeHumanPause(v);
-    ok('暂停期内不重复触发', again === false);
+    // 连掷 200 次：一次都不许触发
+    let hits = 0;
+    for (let i = 0; i < 200; i++) if (P.maybeHumanPause(v) === true) hits++;
+    eq('调用 200 次从不触发暂停', hits, 0);
+    ok('从不进入拟人暂停期', P.isHumanPausing() === false);
+    ok('视频从未被本函数暂停', v.paused === false);
 
-    // 暂停期内 ensurePlaying 绝不唤醒（这是「模拟真人离开」，唤醒=毁掉最像人的节奏）
-    const played = await P.ensurePlaying(v);
-    ok('暂停期内 ensurePlaying 不唤醒', played === false && P.isHumanPausing() === true);
-
-    // 到期 → 自动退出暂停态，且「回来了」只播报一次
-    const logs = [];
-    const origInfo = ZHS.Log.info;
-    ZHS.Log.info = (m) => { logs.push(String(m)); };
-    // round-46：到期播报守卫要求「视频确实处于暂停」——真机里 maybeHumanPause 的
-    // video.pause() 真的会暂停，本测试环境 jsdom 的 pause() 不改 paused 属性，
-    // 需手动置真才能走播报分支（否则命中 round-46 的假播报守卫，语义变为
-    // 「视频已在播 → 静默清零」——那是 round-46 组 A2 专门覆盖的场景）。
+    // 唯一契约：见到暂停就续播
     Object.defineProperty(v, 'paused', { value: true, configurable: true });
-    P._humanPauseUntil = Date.now() - 1;
-    const afterExpire = P.maybeHumanPause(v);
-    ok('到期后退出暂停态', afterExpire === false && P.isHumanPausing() === false);
-    // 再调一次确认「回来了」不重复播报。
-    // 注意：必须先把概率打到 0 —— 否则这次调用会重新掷出一个新暂停，
-    // 把后面的断言全污染掉（第一版测试就踩了这个坑）。
-    ZHS.setConfig({ humanPauseChance: 0 });
-    P.maybeHumanPause(v);
-    ZHS.Log.info = origInfo;
-    const resumeLogs = logs.filter((l) => l.includes('模拟离座结束'));
-    eq('「恢复播放」播报恰好一次', resumeLogs.length, 1);
-
-    // 触发时也有明确日志（用户可见，不是静默暂停）
+    ok('ensurePlaying 对暂停视频会尝试续播', (await P.ensurePlaying(v)) === true);
     P.resetHumanPause();
-    const logs2 = [];
-    ZHS.Log.info = (m) => { logs2.push(String(m)); };
-    ZHS.setConfig({ humanPauseChance: 1 });
-    // round-46：上一段为贴合到期播报守卫把 paused 置了真，触发要求「播放中」，置回
-    Object.defineProperty(v, 'paused', { value: false, configurable: true });
-    P.maybeHumanPause(v);
-    ZHS.Log.info = origInfo;
-    ok('触发暂停有明确日志', logs2.some((l) => l.includes('拟人化随机暂停')));
-    P.resetHumanPause();
-
-    // 不触发的三种情形：开关关 / 概率 0 / 刚开播 <10s
-    P.resetHumanPause();
-    ZHS.setConfig({ humanPause: false, humanPauseChance: 1 });
-    ok('开关关闭时不暂停', P.maybeHumanPause(v) === false);
-    ZHS.setConfig({ humanPause: true, humanPauseChance: 0 });
-    ok('概率 0 时不暂停', P.maybeHumanPause(v) === false);
-    ZHS.setConfig({ humanPauseChance: 1 });
-    Object.defineProperty(v, 'currentTime', { value: 5, configurable: true });
-    ok('刚开播 10 秒内不暂停（真人也不会一坐下就走开）', P.maybeHumanPause(v) === false);
-    Object.defineProperty(v, 'currentTime', { value: 120, configurable: true });
-    Object.defineProperty(v, 'paused', { value: true, configurable: true });
-    ok('视频本就在暂停态时不触发', P.maybeHumanPause(v) === false);
-    P.resetHumanPause();
-    ok('resetHumanPause 后暂停态清除', P.isHumanPausing() === false);
+    ok('resetHumanPause 后仍不在暂停期', P.isHumanPausing() === false);
   }
 
   // ---- B. 模糊匹配三件套（01-util.js） ----
@@ -3040,35 +2994,33 @@ const _round46 = (async () => {
 
     // A1: 触发拟人暂停 → _resumePlay 恢复播放 → 拟人态必须立即清零
     ZHS.setConfig({ humanPause: true, humanPauseChance: 1 });
-    ok('先触发拟人暂停', P.maybeHumanPause(v) === true && P.isHumanPausing() === true);
+    ok('拟人暂停已停用：不会主动暂停', P.maybeHumanPause(v) === false && P.isHumanPausing() === false);
     A._resumePlay();
     ok('★ _resumePlay 后拟人暂停态立即清零（弹题干预=离座计划作废）',
       P.isHumanPausing() === false && P._humanPauseUntil === 0);
 
-    // A2: 暂停未到期但视频已被弹题路径恢复（paused=false）→ 到期不播报（假播报守卫）
-    ok('再触发一次拟人暂停', P.maybeHumanPause(v) === true && P.isHumanPausing() === true);
-    Object.defineProperty(v, 'paused', { value: false, configurable: true });  // 模拟弹题恢复播放
+    // A2/A3（2026-12-20 新契约）：拟人暂停永久停用 → 不存在「到期播报」这条路径。
+    // 即使旧存档/面板强行写 humanPause=true + chance=1，也绝不触发暂停、绝不写播报。
+    ok('再触发一次拟人暂停 → 不再触发', P.maybeHumanPause(v) === false && P.isHumanPausing() === false);
     const logs = [];
     const origInfo = ZHS.Log.info;
     ZHS.Log.info = (m) => { logs.push(String(m)); };
-    P._humanPauseUntil = Date.now() - 1;   // 手动推到到期
+    P._humanPauseUntil = Date.now() - 1;   // 即使残留旧状态
     const r = P.maybeHumanPause(v);
     ZHS.Log.info = origInfo;
-    ok('到期且视频已在播 → 静默清零不播报（假播报守卫）',
+    ok('残留状态被静默清零且无播报',
       r === false && P.isHumanPausing() === false && logs.length === 0,
       'logs=' + JSON.stringify(logs));
 
-    // A3: 到期且视频确实暂停 → 正常播报恰好一次（守卫不误伤正常路径）
+    // A3：视频暂停时调 maybeHumanPause 也不播报、不接管（续播只归 ensurePlaying 管）
     P.resetHumanPause();
-    ok('第三次触发拟人暂停', P.maybeHumanPause(v) === true && P.isHumanPausing() === true);
-    Object.defineProperty(v, 'paused', { value: true, configurable: true });   // 仍在「离座」
+    Object.defineProperty(v, 'paused', { value: true, configurable: true });
     const logs3 = [];
     ZHS.Log.info = (m) => { logs3.push(String(m)); };
-    P._humanPauseUntil = Date.now() - 1;
     P.maybeHumanPause(v);
     ZHS.Log.info = origInfo;
-    eq('到期且视频暂停 → 「恢复播放」播报恰好一次',
-      logs3.filter((l) => l.includes('模拟离座结束')).length, 1);
+    eq('已暂停视频上 maybeHumanPause 不产生「恢复播放」播报',
+      logs3.filter((l) => l.includes('模拟离座结束')).length, 0);
     P.resetHumanPause();
 
     // A4: 入口级 —— _handleDialog 的 domAns 分支（答案内嵌弹窗）跑完后拟人态清零
@@ -3093,7 +3045,7 @@ const _round46 = (async () => {
     Object.defineProperty(v2, 'currentTime', { value: 200, configurable: true });
     eq('domAns 能读到内嵌答案', Z2.Questions.Dialog.answerFromDom(), 'A');
     Z2.setConfig({ humanPause: true, humanPauseChance: 1 });
-    ok('弹题前先触发拟人暂停', P2.maybeHumanPause(v2) === true && P2.isHumanPausing() === true);
+    ok('弹题前不会主动暂停', P2.maybeHumanPause(v2) === false && P2.isHumanPausing() === false);
     await Z2.Scheduler._handleDialog();
     ok('★ domAns 分支处理完弹窗后拟人暂停态清零（恢复播放路径收敛 reset）',
       P2.isHumanPausing() === false && P2._humanPauseUntil === 0,
@@ -4391,10 +4343,11 @@ Promise.all([_n3, _n4, _stopCond, _fakeFin, _manualAns, _noreplay, _transient, _
       });
       ZHS.setConfig({ humanPause: true, humanPauseChance: 1 });
       const triggered = P.maybeHumanPause(v);
-      ok('74A1 拟人暂停触发', triggered === true);
-      eq('74A2 页面切换键被点击（像真人点暂停）', btnCalls, 1);
+      // 2026-12-20：拟人暂停已永久停用 —— 即使配置强开，也绝不能动播放器
+      ok('74A1 拟人暂停不再触发', triggered === false);
+      eq('74A2 页面切换键未被点击', btnCalls, 0);
       eq('74A3 裸 pause() 未被调用', pauseCalls, 0);
-      eq('74A4 暂停确实生效', v.paused, true);
+      eq('74A4 视频仍在播放', v.paused, false);
       P.resetHumanPause();
       stopAllTimers();
     }
@@ -4412,7 +4365,7 @@ Promise.all([_n3, _n4, _stopCond, _fakeFin, _manualAns, _noreplay, _transient, _
       Object.defineProperty(v, 'currentTime', { value: 120, configurable: true });
       v.pause = function () { pauseCalls++; };
       ZHS.setConfig({ humanPause: true, humanPauseChance: 1 });
-      ok('74B1 无按钮回落裸 pause 仍触发', P.maybeHumanPause(v) === true && pauseCalls === 1);
+      ok('74B1 无按钮时也不回落裸 pause', P.maybeHumanPause(v) === false && pauseCalls === 0);
       P.resetHumanPause();
       stopAllTimers();
     }

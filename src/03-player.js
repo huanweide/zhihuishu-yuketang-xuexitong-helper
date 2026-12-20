@@ -497,53 +497,17 @@
      * @returns {boolean} 是否本次触发了暂停
      */
     maybeHumanPause(video) {
-      const cfg = ZHS.config;
-      if (!cfg.humanPause) return false;
-      const now = Date.now();
-
-      // 暂停到期：播报一次「回来了」（实际恢复由 ensurePlaying 负责）
-      //
-      // 【round-46 修订】播报加「视频确实处于暂停」守卫。
-      // 端到端对账发现的交叉缺陷：暂停期内若弹题插入，_handleDialog 答完弹题后
-      // 会把视频恢复播放（video.play()），而 _humanPauseUntil 尚未到期。到期时
-      // 若无条件播报「模拟离座结束，恢复播放」，就是一条**假播报**——视频早就
-      // 在播了，「离座」期间实际在处理弹题，语义全错。因此只有视频确实还暂停着
-      // （即这次暂停真的是「模拟离座」造成的）才播报；视频已在播则静默清零状态。
-      // （弹题路径上的 resetHumanPause 是主修复，这里是双保险。）
-      if (this._humanPauseUntil && now >= this._humanPauseUntil) {
-        if (!this._humanPauseResumeLogged && video && video.paused) {
-          this._humanPauseResumeLogged = true;
-          ZHS.Log.info('模拟离座结束（暂停约 ' + Math.round(this._humanPauseLastMs / 1000) + ' 秒），恢复播放');
-        }
-        this._humanPauseUntil = 0;
-        return false;
-      }
-      if (this._humanPauseUntil) return false;        // 暂停中，不重复触发
-      if (!video || video.paused || video.ended) return false;
-      if (!this.hasValidDuration(video)) return false;
-      if (video.currentTime < 10) return false;       // 刚开播不暂停
-
-      const chance = Number(cfg.humanPauseChance);
-      if (!(chance > 0) || Math.random() >= chance) return false;
-
-      const min = Math.max(5, Number(cfg.humanPauseMinSec) || 30);
-      const max = Math.max(min, Number(cfg.humanPauseMaxSec) || 90);
-      const dur = Math.round(min + Math.random() * (max - min));
-      this._humanPauseLastMs = dur * 1000;
-      this._humanPauseUntil = now + dur * 1000;
-      this._humanPauseResumeLogged = false;
-      // 温和交互层 P4（docs/31 D5）：真人「离座」是点暂停键再走——优先点播放器的
-      // 播放/暂停切换键（播放中点它 = 暂停，页面自己的代码改状态）；找不到按钮才
-      // 裸 video.pause() 兜底，行为不变。
-      if (!this._clickPlayToggle(video)) {
-        try { video.pause(); } catch (e) { /* 暂停失败不影响主流程 */ }
-      }
-      ZHS.Log.info('拟人化随机暂停：模拟真人中途离开，暂停 ' + dur + ' 秒后自动恢复'
-        + '（平台官方客户端同款节奏，降低挂机特征）');
-      return true;
+      // 2026-12-20 起永久停用：全脚本不允许任何「主动暂停」。
+      // 保留函数名与签名，只为兼容历史调用点（调度器 / 旧测试 / 面板），
+      // 行为恒为「什么都不做」。恢复函数名语义之前，先读 05-scheduler.js
+      // 里那段「只在检测到暂停时才点继续」的契约注释。
+      void video;
+      return false;
     },
 
-    /** 清除拟人暂停状态（切课/停机时调用，避免旧节的状态带到新节） */
+    /**
+     * 旧「模拟离座」状态清理（保留 API；状态字段已恒为 0，调用无副作用）
+     */
     resetHumanPause() {
       this._humanPauseUntil = 0;
       this._humanPauseResumeLogged = true;

@@ -1804,6 +1804,13 @@
      *   现在显式支持，调用方能控制重要提示停留多久。
      */
     alert(msg, type, durationMs) {
+      // 2026-12-20：静默模式（quiet，默认开）——只写日志，不往悬浮窗里推横幅。
+      // 用户诉求是「持续监听不干扰」，挂机时任何会跳出来的提示都算干扰；
+      // 真出问题看日志/看「最近动作」就够。想恢复横幅：设置里关掉「静默」。
+      if (ZHS.config && ZHS.config.quiet) {
+        ZHS.Log.info('[静默] ' + msg);
+        return;
+      }
       const box = this._shadow && this._shadow.querySelector('.wrap');
       if (!box) return;
       const el = box.querySelector('.alert');
