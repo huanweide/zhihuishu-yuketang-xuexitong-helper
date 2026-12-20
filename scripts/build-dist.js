@@ -22,7 +22,7 @@ const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'packages/base/base-ocs.user.js');
 const OUT = path.join(ROOT, 'dist/rui-course-assistant.user.js');
 
-const VERSION = '2.7.0';
+const VERSION = '2.7.1';
 const HOME = 'https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper';
 const RAW =
   'https://cdn.jsdelivr.net/gh/huanweide/zhihuishu-yuketang-xuexitong-helper@master/dist/rui-course-assistant.user.js';

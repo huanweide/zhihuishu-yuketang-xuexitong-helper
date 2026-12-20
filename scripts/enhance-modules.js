@@ -51,56 +51,17 @@ const ENHANCE_MODULES = String.raw`
   };
 })();
 
-/* ================= ReTri 增强模块：拟人节奏（源自 03-player.js） =================
- * 0.3%/tick 概率、30~90s 随机暂停；在场时不做（让权）；暂停后由 OCS 的 onpause 恢复。
- * 只调 video.pause()，不 seek、不改 playbackRate。
+/* ================= ReTri 增强模块：拟人节奏（已于 v2.7.1 永久停用） =================
+ * 2026-12-20：用户实测反馈——「暂停狗」之类主动暂停纯属干扰。
+ * 本模块历史上每 2 秒掷骰子（0.3% 概率）调 video.pause() 停 30~90 秒，
+ * 现整段移除主动暂停逻辑，只保留同名幂等标记，绝不调用 pause()。
+ * 全脚本唯一允许的播放动作：检测到视频暂停时让它继续（见 OCS 内 onpause / play()）。
+ * 任何后续改动都不得在此重新引入主动暂停。
  */
 (function () {
   'use strict';
   if (window.__reiHumanPause) return;
   window.__reiHumanPause = true;
-
-  var TICK_MS = 2000;
-  var P = 0.003;
-  var MIN_MS = 30 * 1000;
-  var MAX_MS = 90 * 1000;
-  var GRACE_MS = 10 * 1000;
-  var bootAt = Date.now();
-  var lastPauseAt = 0;
-  var currentlyPausing = false;
-
-  function findVideo() {
-    var v = document.querySelector('video');
-    if (v) return v;
-    var frames = document.querySelectorAll('iframe');
-    for (var i = 0; i < frames.length; i++) {
-      try {
-        var d = frames[i].contentDocument;
-        if (d) {
-          var inner = d.querySelector('video');
-          if (inner) return inner;
-        }
-      } catch (e) { /* 跨域跳过 */ }
-    }
-    return null;
-  }
-
-  setInterval(function () {
-    if (currentlyPausing) {
-      if (Date.now() - lastPauseAt > MAX_MS) currentlyPausing = false;
-      return;
-    }
-    if (!window.__reiConfig || window.__reiConfig.humanPause === false) return;
-    if (window.__reiPresenceApi && window.__reiPresenceApi.shouldYield()) return;
-    if (Date.now() - bootAt < GRACE_MS) return;
-    var v = findVideo();
-    if (!v || v.paused || v.ended || v.readyState < 2) return;
-    if (Math.random() >= P) return;
-    try { v.pause(); } catch (e) { return; }
-    lastPauseAt = Date.now();
-    currentlyPausing = true;
-    if (window.__reiToast) window.__reiToast('拟人短暂停顿，稍后自动继续');
-  }, TICK_MS);
 })();
 
 /* ================= ReTri 增强模块：离线启发式（源自 11b-heuristic.js） =================
@@ -300,17 +261,19 @@ const ENHANCE_MODULES = String.raw`
 (function () {
   'use strict';
   if (window.__reiConfig) return;
-  var cfg = { yieldToUser: true, humanPause: true };
+  /* 2026-12-20：humanPause 默认 false 且硬锁死（老存档里存着 true 也一律忽略） */
+  var cfg = { yieldToUser: true, humanPause: false };
   try {
     var saved = JSON.parse(localStorage.getItem('rei_enhance_config') || 'null');
     if (saved && typeof saved === 'object') {
       if (typeof saved.yieldToUser === 'boolean') cfg.yieldToUser = saved.yieldToUser;
-      if (typeof saved.humanPause === 'boolean') cfg.humanPause = saved.humanPause;
     }
   } catch (e) { /* ignore */ }
+  cfg.humanPause = false;
   window.__reiConfig = cfg;
   window.__reiConfigSet = function (key, val) {
     if (!(key in cfg)) return false;
+    if (key === 'humanPause') { cfg.humanPause = false; return false; }
     cfg[key] = !!val;
     try { localStorage.setItem('rei_enhance_config', JSON.stringify(cfg)); } catch (e) {}
     return true;

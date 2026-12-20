@@ -19836,13 +19836,16 @@ ${content}</tr>
           }
         },
         async oncomplete() {
+          // [v2.7.1 静默守护] 2026-12-20
+          // 旧实现：把整棵目录树全部展开、满屏弹提示（等待任务加载中/即将开始自动学习/
+          // 即将开始视频学习/视频学习完成/检测到视频切换中）、视频播完自动点下一节。
+          // 用户实测：ai-workspace 这类课程只需要持续监听、不干扰。
+          // 新契约：不展开节点、不弹任何提示、不自动点下一节、不刷新页面；只盯住当前视频，
+          // 暂停了就继续，换视频了就继续盯新的。
           if (location.href.includes("ai-workspace/lms-graph-mobile")) {
-            await lib.$message.warn("即将切换到电脑版AI课程...");
-            await lib.$.sleep(3e3);
             location.href = location.href.replace("lms-graph-mobile", "lms-graph");
             return;
           }
-          await lib.$.sleep(3e3);
           CommonProject.scripts.render.methods.pin(this);
           this.onConfigChange("volume", (curr) => {
             state.study.currentMedia && (state.study.currentMedia.volume = curr);
@@ -19850,70 +19853,23 @@ ${content}</tr>
           this.onConfigChange("playbackRate", (curr) => {
             state.study.currentMedia && (state.study.currentMedia.playbackRate = curr);
           });
-          const max_level = 5;
-          for (let i = 0; i < max_level; i++) {
-            document.querySelectorAll(".expand-icon:not(.is-expanded )").forEach((el) => el.click());
-            await lib.$.sleep(100);
-          }
-          const getJobs = () => Array.from(document.querySelectorAll("div.leaf-item"));
-          const getJobName = () => {
-            var _a;
-            return ((_a = document.querySelector(".leaf-item.is-active .leaf-item-title")) == null ? void 0 : _a.textContent) || "未知任务点";
-          };
-          const getNextJob = () => {
-            let jobs = getJobs();
-            const active_index = jobs.findIndex((job) => job.classList.contains("is-active"));
-            if (!this.cfg.restudy) {
-              jobs = jobs.splice(active_index);
-              jobs = jobs.filter((el) => !el.querySelector(".icon-yuanquangou"));
-              jobs = jobs.filter((el) => {
-                var _a;
-                return !(((_a = el.querySelector(".leaf-item-tag")) == null ? void 0 : _a.textContent) || "").includes("自测");
-              });
-            }
-            const new_active_index = jobs.findIndex((job) => job.classList.contains("is-active"));
-            return jobs[new_active_index + 1];
-          };
-          try {
-            $msg.info("等待任务加载中...");
-            await waitForElement(".detail-container", {
-              timeout_seconds: 10 * 1e3
-            });
-            $msg.info("即将开始自动学习");
-          } catch (e) {
-            lib.$message.error("元素加载失败，请刷新界面重试。");
-          }
-          const study2 = async () => {
+          const options = { volume: this.cfg.volume, playbackRate: this.cfg.playbackRate };
+          let watched = null;
+          const silentLoop = async () => {
             try {
-              if (lib.$el(".detail-container video")) {
-                $msg.info("即将开始视频学习：" + getJobName());
-                await ai_watch({
-                  volume: this.cfg.volume,
-                  playbackRate: this.cfg.playbackRate
-                });
-                $msg.success("视频学习完成");
-                await lib.$.sleep(3e3);
+              const cur = document.querySelector(".detail-container video");
+              if (!cur || cur.ended || !cur.isConnected) {
+                if (watched && watched !== cur) watched = null;
+                return;
               }
-              if (lib.$el(".detail-container .problem-common")) {
-                $msg.warn("自测任务暂未支持，请联系作者反馈：" + getJobName());
-                await lib.$.sleep(3e3);
-              }
-            } catch (e) {
-              lib.$message.error(`当前任务点无法完成，即将跳转下一节（${e}）`);
-            }
-            const next2 = getNextJob();
-            if (!next2) {
-              return lib.$modal.alert({
-                content: "检测到当前视频全部播放完毕，如果还有未完成的视频请刷新重试，或者打开复习模式。"
-              });
-            }
-            next2.click();
-            await lib.$.sleep(200);
-            next2.scrollIntoView({ behavior: "smooth", block: "center" });
-            await lib.$.sleep(3e3);
-            study2();
+              if (watched === cur) return;
+              watched = cur;
+              await ai_watch(options);
+              if (watched === cur) watched = null;
+            } catch (e) { watched = null; }
           };
-          study2();
+          setInterval(silentLoop, 2000);
+          silentLoop();
         }
       }),
       "font-decrypt": new lib.Script({
@@ -19952,45 +19908,46 @@ ${content}</tr>
     }
   }
   async function ai_watch(options) {
-    const set = async () => {
-      await lib.$.sleep(1e3);
-      const media = await waitForElement(".detail-container video", {
-        timeout_seconds: 10 * 1e3
-      });
-      console.log("media", media);
-      await lib.$.sleep(1e3);
-      state.study.currentMedia = media;
-      if (media) {
-        media.currentTime = 1;
-        media.volume = options.volume;
-        media.playbackRate = options.playbackRate;
-      }
-      return state.study.currentMedia;
-    };
-    lib.$message.info("开始播放");
-    const video = await set();
-    if (!video) {
-      throw new Error("video not found!");
-    }
-    return new Promise((resolve, reject) => {
-      const videoCheckInterval = setInterval(async () => {
-        if ((video == null ? void 0 : video.isConnected) === false) {
-          clearInterval(videoCheckInterval);
-          lib.$message.info({ content: "检测到视频切换中..." });
-          resolve();
-        }
-      }, 3e3);
-      playMedia(() => video == null ? void 0 : video.play());
-      video.onpause = async () => {
-        if (!(video == null ? void 0 : video.ended)) {
-          await lib.$.sleep(1e3);
-          video == null ? void 0 : video.play();
-        }
-      };
-      video.onended = () => {
-        clearInterval(videoCheckInterval);
+    // [v2.7.1 静默守护] 2026-12-20
+    // 旧实现：进页面就把进度条拉到 1 秒（media.currentTime = 1）、弹「开始播放」、
+    // 每次 onpause 无条件 sleep 1s 后 play。用户实测：这些全是干扰。
+    // 新契约：只做一件事 —— 视频暂停了就让它继续；不 seek、不主动暂停、不弹任何提示。
+    const media = await waitForElement(".detail-container video", { timeout_seconds: 10 * 1e3 });
+    if (!media) throw new Error("video not found!");
+    state.study.currentMedia = media;
+    const opt = options || {};
+    try {
+      const vol = Number(opt.volume);
+      if (Number.isFinite(vol) && vol >= 0 && vol <= 1 && media.volume !== vol) media.volume = vol;
+    } catch (e) { /* 忽略 */ }
+    try {
+      const pr = Number(opt.playbackRate);
+      if (Number.isFinite(pr) && pr > 0 && media.playbackRate !== pr) media.playbackRate = pr;
+    } catch (e) { /* 忽略 */ }
+    return new Promise((resolve) => {
+      let done = false;
+      let lastTry = 0;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearInterval(timer);
+        try { media.removeEventListener("pause", onPause); } catch (e) { /* 忽略 */ }
         resolve();
       };
+      const tryResume = () => {
+        if (done || media.ended || !media.isConnected || !media.paused) return;
+        const now = Date.now();
+        if (now - lastTry < 800) return;
+        lastTry = now;
+        try { const p = media.play(); if (p && typeof p.catch === "function") p.catch(() => {}); } catch (e) { /* 忽略 */ }
+      };
+      const onPause = () => { if (!media.ended) setTimeout(tryResume, 300); };
+      try { media.addEventListener("pause", onPause); } catch (e) { /* 忽略 */ }
+      const timer = setInterval(() => {
+        if (!media.isConnected || media.ended) { finish(); return; }
+        tryResume();
+      }, 1000);
+      tryResume();
     });
   }
   async function v2_watch(options) {
@@ -20011,10 +19968,10 @@ ${content}</tr>
       console.log("media", media);
       await lib.$.sleep(1e3);
       state.study.currentMedia = media;
-      media.currentTime = 1;
+      /* [v2.7.1] 不再把进度拉回 1 秒：seek 是干扰，交给用户/平台自己的续播点 */
       return state.study.currentMedia;
     };
-    lib.$message.info("开始播放");
+    /* [v2.7.1] 静默：不弹「开始播放」 */
     const video = await set();
     if (!video) {
       throw new Error("video not found!");

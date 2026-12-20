@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name        ReTri · 网课助手（智慧树 / 学习通 / 雨课堂）
-// @version     2.7.0
+// @version     2.7.1
 // @description ReTri 网课助手：智慧树 / 知到、超星学习通、雨课堂 三家平台的看课助手。自动连播、自动跳节、课中弹题作答、LLM 答题与社区题库自配、倍速静音，内置打印 / 存 PDF。
 // @author      huanweide（ReTri）
 // @match      				*://*.zhihuishu.com/*
@@ -7376,7 +7376,7 @@ ${content}</tr>
         methods() {
           return {
             getLastVersion: async () => {
-              return { "last-version": "2.7.0" };
+              return { "last-version": "2.7.1" };
             }
           };
         },
@@ -20017,13 +20017,16 @@ ${content}</tr>
           }
         },
         async oncomplete() {
+          // [v2.7.1 静默守护] 2026-12-20
+          // 旧实现：把整棵目录树全部展开、满屏弹提示（等待任务加载中/即将开始自动学习/
+          // 即将开始视频学习/视频学习完成/检测到视频切换中）、视频播完自动点下一节。
+          // 用户实测：ai-workspace 这类课程只需要持续监听、不干扰。
+          // 新契约：不展开节点、不弹任何提示、不自动点下一节、不刷新页面；只盯住当前视频，
+          // 暂停了就继续，换视频了就继续盯新的。
           if (location.href.includes("ai-workspace/lms-graph-mobile")) {
-            await lib.$message.warn("即将切换到电脑版AI课程...");
-            await lib.$.sleep(3e3);
             location.href = location.href.replace("lms-graph-mobile", "lms-graph");
             return;
           }
-          await lib.$.sleep(3e3);
           CommonProject.scripts.render.methods.pin(this);
           this.onConfigChange("volume", (curr) => {
             state.study.currentMedia && (state.study.currentMedia.volume = curr);
@@ -20031,70 +20034,23 @@ ${content}</tr>
           this.onConfigChange("playbackRate", (curr) => {
             state.study.currentMedia && (state.study.currentMedia.playbackRate = curr);
           });
-          const max_level = 5;
-          for (let i = 0; i < max_level; i++) {
-            document.querySelectorAll(".expand-icon:not(.is-expanded )").forEach((el) => el.click());
-            await lib.$.sleep(100);
-          }
-          const getJobs = () => Array.from(document.querySelectorAll("div.leaf-item"));
-          const getJobName = () => {
-            var _a;
-            return ((_a = document.querySelector(".leaf-item.is-active .leaf-item-title")) == null ? void 0 : _a.textContent) || "未知任务点";
-          };
-          const getNextJob = () => {
-            let jobs = getJobs();
-            const active_index = jobs.findIndex((job) => job.classList.contains("is-active"));
-            if (!this.cfg.restudy) {
-              jobs = jobs.splice(active_index);
-              jobs = jobs.filter((el) => !el.querySelector(".icon-yuanquangou"));
-              jobs = jobs.filter((el) => {
-                var _a;
-                return !(((_a = el.querySelector(".leaf-item-tag")) == null ? void 0 : _a.textContent) || "").includes("自测");
-              });
-            }
-            const new_active_index = jobs.findIndex((job) => job.classList.contains("is-active"));
-            return jobs[new_active_index + 1];
-          };
-          try {
-            $msg.info("等待任务加载中...");
-            await waitForElement(".detail-container", {
-              timeout_seconds: 10 * 1e3
-            });
-            $msg.info("即将开始自动学习");
-          } catch (e) {
-            lib.$message.error("元素加载失败，请刷新界面重试。");
-          }
-          const study2 = async () => {
+          const options = { volume: this.cfg.volume, playbackRate: this.cfg.playbackRate };
+          let watched = null;
+          const silentLoop = async () => {
             try {
-              if (lib.$el(".detail-container video")) {
-                $msg.info("即将开始视频学习：" + getJobName());
-                await ai_watch({
-                  volume: this.cfg.volume,
-                  playbackRate: this.cfg.playbackRate
-                });
-                $msg.success("视频学习完成");
-                await lib.$.sleep(3e3);
+              const cur = document.querySelector(".detail-container video");
+              if (!cur || cur.ended || !cur.isConnected) {
+                if (watched && watched !== cur) watched = null;
+                return;
               }
-              if (lib.$el(".detail-container .problem-common")) {
-                $msg.warn("自测任务暂未支持，请联系作者反馈：" + getJobName());
-                await lib.$.sleep(3e3);
-              }
-            } catch (e) {
-              lib.$message.error(`当前任务点无法完成，即将跳转下一节（${e}）`);
-            }
-            const next2 = getNextJob();
-            if (!next2) {
-              return lib.$modal.alert({
-                content: "检测到当前视频全部播放完毕，如果还有未完成的视频请刷新重试，或者打开复习模式。"
-              });
-            }
-            next2.click();
-            await lib.$.sleep(200);
-            next2.scrollIntoView({ behavior: "smooth", block: "center" });
-            await lib.$.sleep(3e3);
-            study2();
+              if (watched === cur) return;
+              watched = cur;
+              await ai_watch(options);
+              if (watched === cur) watched = null;
+            } catch (e) { watched = null; }
           };
-          study2();
+          setInterval(silentLoop, 2000);
+          silentLoop();
         }
       }),
       "font-decrypt": new lib.Script({
@@ -20133,45 +20089,46 @@ ${content}</tr>
     }
   }
   async function ai_watch(options) {
-    const set = async () => {
-      await lib.$.sleep(1e3);
-      const media = await waitForElement(".detail-container video", {
-        timeout_seconds: 10 * 1e3
-      });
-      console.log("media", media);
-      await lib.$.sleep(1e3);
-      state.study.currentMedia = media;
-      if (media) {
-        media.currentTime = 1;
-        media.volume = options.volume;
-        media.playbackRate = options.playbackRate;
-      }
-      return state.study.currentMedia;
-    };
-    lib.$message.info("开始播放");
-    const video = await set();
-    if (!video) {
-      throw new Error("video not found!");
-    }
-    return new Promise((resolve, reject) => {
-      const videoCheckInterval = setInterval(async () => {
-        if ((video == null ? void 0 : video.isConnected) === false) {
-          clearInterval(videoCheckInterval);
-          lib.$message.info({ content: "检测到视频切换中..." });
-          resolve();
-        }
-      }, 3e3);
-      playMedia(() => video == null ? void 0 : video.play());
-      video.onpause = async () => {
-        if (!(video == null ? void 0 : video.ended)) {
-          await lib.$.sleep(1e3);
-          video == null ? void 0 : video.play();
-        }
-      };
-      video.onended = () => {
-        clearInterval(videoCheckInterval);
+    // [v2.7.1 静默守护] 2026-12-20
+    // 旧实现：进页面就把进度条拉到 1 秒（media.currentTime = 1）、弹「开始播放」、
+    // 每次 onpause 无条件 sleep 1s 后 play。用户实测：这些全是干扰。
+    // 新契约：只做一件事 —— 视频暂停了就让它继续；不 seek、不主动暂停、不弹任何提示。
+    const media = await waitForElement(".detail-container video", { timeout_seconds: 10 * 1e3 });
+    if (!media) throw new Error("video not found!");
+    state.study.currentMedia = media;
+    const opt = options || {};
+    try {
+      const vol = Number(opt.volume);
+      if (Number.isFinite(vol) && vol >= 0 && vol <= 1 && media.volume !== vol) media.volume = vol;
+    } catch (e) { /* 忽略 */ }
+    try {
+      const pr = Number(opt.playbackRate);
+      if (Number.isFinite(pr) && pr > 0 && media.playbackRate !== pr) media.playbackRate = pr;
+    } catch (e) { /* 忽略 */ }
+    return new Promise((resolve) => {
+      let done = false;
+      let lastTry = 0;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearInterval(timer);
+        try { media.removeEventListener("pause", onPause); } catch (e) { /* 忽略 */ }
         resolve();
       };
+      const tryResume = () => {
+        if (done || media.ended || !media.isConnected || !media.paused) return;
+        const now = Date.now();
+        if (now - lastTry < 800) return;
+        lastTry = now;
+        try { const p = media.play(); if (p && typeof p.catch === "function") p.catch(() => {}); } catch (e) { /* 忽略 */ }
+      };
+      const onPause = () => { if (!media.ended) setTimeout(tryResume, 300); };
+      try { media.addEventListener("pause", onPause); } catch (e) { /* 忽略 */ }
+      const timer = setInterval(() => {
+        if (!media.isConnected || media.ended) { finish(); return; }
+        tryResume();
+      }, 1000);
+      tryResume();
     });
   }
   async function v2_watch(options) {
@@ -20192,10 +20149,10 @@ ${content}</tr>
       console.log("media", media);
       await lib.$.sleep(1e3);
       state.study.currentMedia = media;
-      media.currentTime = 1;
+      /* [v2.7.1] 不再把进度拉回 1 秒：seek 是干扰，交给用户/平台自己的续播点 */
       return state.study.currentMedia;
     };
-    lib.$message.info("开始播放");
+    /* [v2.7.1] 静默：不弹「开始播放」 */
     const video = await set();
     if (!video) {
       throw new Error("video not found!");
@@ -26688,56 +26645,17 @@ const infos = GM_info;
   };
 })();
 
-/* ================= ReTri 增强模块：拟人节奏（源自 03-player.js） =================
- * 0.3%/tick 概率、30~90s 随机暂停；在场时不做（让权）；暂停后由 OCS 的 onpause 恢复。
- * 只调 video.pause()，不 seek、不改 playbackRate。
+/* ================= ReTri 增强模块：拟人节奏（已于 v2.7.1 永久停用） =================
+ * 2026-12-20：用户实测反馈——「暂停狗」之类主动暂停纯属干扰。
+ * 本模块历史上每 2 秒掷骰子（0.3% 概率）调 video.pause() 停 30~90 秒，
+ * 现整段移除主动暂停逻辑，只保留同名幂等标记，绝不调用 pause()。
+ * 全脚本唯一允许的播放动作：检测到视频暂停时让它继续（见 OCS 内 onpause / play()）。
+ * 任何后续改动都不得在此重新引入主动暂停。
  */
 (function () {
   'use strict';
   if (window.__reiHumanPause) return;
   window.__reiHumanPause = true;
-
-  var TICK_MS = 2000;
-  var P = 0.003;
-  var MIN_MS = 30 * 1000;
-  var MAX_MS = 90 * 1000;
-  var GRACE_MS = 10 * 1000;
-  var bootAt = Date.now();
-  var lastPauseAt = 0;
-  var currentlyPausing = false;
-
-  function findVideo() {
-    var v = document.querySelector('video');
-    if (v) return v;
-    var frames = document.querySelectorAll('iframe');
-    for (var i = 0; i < frames.length; i++) {
-      try {
-        var d = frames[i].contentDocument;
-        if (d) {
-          var inner = d.querySelector('video');
-          if (inner) return inner;
-        }
-      } catch (e) { /* 跨域跳过 */ }
-    }
-    return null;
-  }
-
-  setInterval(function () {
-    if (currentlyPausing) {
-      if (Date.now() - lastPauseAt > MAX_MS) currentlyPausing = false;
-      return;
-    }
-    if (!window.__reiConfig || window.__reiConfig.humanPause === false) return;
-    if (window.__reiPresenceApi && window.__reiPresenceApi.shouldYield()) return;
-    if (Date.now() - bootAt < GRACE_MS) return;
-    var v = findVideo();
-    if (!v || v.paused || v.ended || v.readyState < 2) return;
-    if (Math.random() >= P) return;
-    try { v.pause(); } catch (e) { return; }
-    lastPauseAt = Date.now();
-    currentlyPausing = true;
-    if (window.__reiToast) window.__reiToast('拟人短暂停顿，稍后自动继续');
-  }, TICK_MS);
 })();
 
 /* ================= ReTri 增强模块：离线启发式（源自 11b-heuristic.js） =================
@@ -26937,17 +26855,19 @@ const infos = GM_info;
 (function () {
   'use strict';
   if (window.__reiConfig) return;
-  var cfg = { yieldToUser: true, humanPause: true };
+  /* 2026-12-20：humanPause 默认 false 且硬锁死（老存档里存着 true 也一律忽略） */
+  var cfg = { yieldToUser: true, humanPause: false };
   try {
     var saved = JSON.parse(localStorage.getItem('rei_enhance_config') || 'null');
     if (saved && typeof saved === 'object') {
       if (typeof saved.yieldToUser === 'boolean') cfg.yieldToUser = saved.yieldToUser;
-      if (typeof saved.humanPause === 'boolean') cfg.humanPause = saved.humanPause;
     }
   } catch (e) { /* ignore */ }
+  cfg.humanPause = false;
   window.__reiConfig = cfg;
   window.__reiConfigSet = function (key, val) {
     if (!(key in cfg)) return false;
+    if (key === 'humanPause') { cfg.humanPause = false; return false; }
     cfg[key] = !!val;
     try { localStorage.setItem('rei_enhance_config', JSON.stringify(cfg)); } catch (e) {}
     return true;
