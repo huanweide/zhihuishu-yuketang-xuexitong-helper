@@ -8,6 +8,7 @@
 一个悬浮窗，把课看完。</p>
 
 <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.7.1-brightgreen" alt="version"></a>
+<a href="CHANGELOG.md"><img src="https://img.shields.io/badge/kernel-0.6.74-blue" alt="kernel"></a>
 <a href="https://www.tampermonkey.net/"><img src="https://img.shields.io/badge/Tampermonkey-userscript-orange" alt="Tampermonkey"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="MIT"></a>
 

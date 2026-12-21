@@ -453,23 +453,22 @@ console.log('\n=== 9b. 检测健康自检 / 完成态交叉校验（round-34） 
   eq('空目录 trulyAllDone 为 false', wE.ZHS.Catalog.trulyAllDone(), false);
 }
 
-console.log('\n=== 9c. 全局防卡死看门狗（round-34） ===');
+console.log('\n=== 9c. 全局防卡死看门狗（round-34；2026-12-17 停用）===');
 {
   const { win } = makeEnv('<html><body><video></video></body></html>');
   const G = win.ZHS.Guard;
-  ok('看门狗已挂载', !!G);
-  ok('有 start/stop/tick 方法', typeof G.start === 'function' && typeof G.stop === 'function' && typeof G._tick === 'function');
-  // 启停不抛错、不留悬挂定时器（start 后立即 stop）
+  ok('看门狗空壳已挂载', !!G);
+  // v0.6.73：进展看门狗已彻底停用（02d-guard.js 只留同名空壳兼容旧调用点）。
+  // 新契约 = disabled=true + start/stop 是安全空函数 + 不再有 _tick/_timer。
+  // 旧断言「有 _tick 方法 / stop 后 _timer===null / _tick 不抛错」针对的正是已删除的轮询实现，
+  // 保留会与当前设计冲突，故改为验证「停用后空壳无害」。
+  ok('看门狗已停用 disabled=true', G.disabled === true);
+  ok('保留空壳 start/stop 兼容旧调用', typeof G.start === 'function' && typeof G.stop === 'function');
   let threw = false;
   try { G.start(); G.stop(); } catch (e) { threw = true; }
-  ok('start+stop 不抛错', !threw);
-  eq('stop 后定时器已清理', G._timer, null);
-  // _tick 在 running 态下对陈旧指纹安全升级、不抛错
-  win.ZHS.state.running = true;
-  win.ZHS.state.startedAt = Date.now();
-  let tickThrew = false;
-  try { G._tick(); } catch (e) { tickThrew = true; }
-  ok('_tick 不抛错', !tickThrew);
+  ok('空壳 start+stop 不抛错', !threw);
+  ok('空壳不再有 _tick（进展判定已移除）', typeof G._tick === 'undefined');
+  ok('空壳不再建定时器', G._timer === undefined);
 }
 
 console.log('\n=== 10. 答案归一化（核心算法） ===');
@@ -1256,12 +1255,14 @@ const _noreplay = (async () => {
   ok('完成计数不增加', !S._completedThisRun, String(S._completedThisRun));
   ok('已开始记录 0% 等待起点', S._zeroSince > 0, String(S._zeroSince));
 
-  // 等够放弃阈值仍读不到 → 停手（既不跳过整节，也不无限空转）
+  // 【v0.6.73 行为再修订】等够阈值仍读不到 → 不停机、不跳节，只提示并继续等待。
+  // 平台入账慢不是错误，只有平台明确报错（SelfGuard）才停；旧断言「超时停手/zero-progress」
+  // 针对的 stop('zero-progress') 已被移除，保留会与当前设计冲突。
   S._zeroSince = Date.now() - (4 * 60 * 1000);
   await S.onLessonEnd(video);
-  ok('超时后停手而不是跳过', S._halted === true, String(S._halted));
-  eq('停手原因为 zero-progress', S._haltReason, 'zero-progress');
-  ok('停手后仍未切换课时', cat.itemTitle(cat.current()) === '第一节',
+  ok('超时后不停机（继续等平台入账）', S._halted === false, String(S._halted));
+  eq('无 zero-progress 停机原因', S._haltReason === 'zero-progress', false);
+  ok('超时后仍未切换课时', cat.itemTitle(cat.current()) === '第一节',
     cat.itemTitle(cat.current()));
 })();
 
@@ -1487,23 +1488,25 @@ const _transient = (async () => {
   eq('自愈次数 +1', S._transientReloads, 1);
   S.stop();
 
-  // ③ 超过次数上限后不再自愈（防无限重试）
+  // ③ 【v0.6.73】自愈次数不设上限：冷却到点即重试，不再因 _transientReloads 达到阈值而拒绝。
+  //    旧断言「超过上限返回 false / 定时器仍为 null」针对已移除的次数闸门，故改为验证仍可自愈。
   S._transientReloads = 3;
   S.stop('transient');
   S._transientStoppedAt = Date.now() - 61000;
-  eq('超过自愈上限后返回 false', S.tryResumeAfterTransientStop(), false);
-  eq('超限后定时器仍为 null', S._timer, null);
+  eq('多次自愈后仍可再自愈（不设上限）', S.tryResumeAfterTransientStop(), true);
+  ok('自愈后主循环定时器已建立', S._timer !== null, true);
+  S.stop();
 
-  // ④ 视频未就绪时不救（等 DOM 恢复再来）
-  //    注意：实现里有 `videoEl || document.querySelector('video')` 兜底，
-  //    所以要真正验证「无视频不救」，必须把 DOM 里的 video 也移除，只置 videoEl=null 不够。
+  // ④ 【v0.6.73】自愈不再检查视频是否就绪：只按冷却 + 平台未报错决定，
+  //    因此即使 videoEl 与 DOM 里的 video 都缺失，照样重启主循环等待页面恢复。
   S._transientReloads = 0;
   const _v = win.document.querySelector('video');
   if (_v && _v.parentNode) _v.parentNode.removeChild(_v);
   win.ZHS.state.videoEl = null;
   S.stop('transient');
   S._transientStoppedAt = Date.now() - 61000;
-  eq('视频缺失时不自愈', S.tryResumeAfterTransientStop(), false);
+  eq('视频缺失时也自愈（不依赖 videoEl）', S.tryResumeAfterTransientStop(), true);
+  S.stop();
 
   // ⑤ 达标停（condition）同样不可被自愈拉起
   win.document.body.appendChild(win.document.createElement('video'));
@@ -4084,14 +4087,17 @@ Promise.all([_n3, _n4, _stopCond, _fakeFin, _manualAns, _noreplay, _transient, _
       ok('O2 isUserPresent / shouldYield 已暴露', typeof ZHS.Presence.isUserPresent === 'function' && typeof ZHS.Presence.shouldYield === 'function');
       ZHS.Presence.bind();   // 绑定监听，否则 _focused/_lastActivityAt 不更新
 
-      // 默认配置：在场让权开、静默阈值 90s、答题延迟区间 2~6s
-      ok('O3 默认 yieldToUser=true', ZHS.config.yieldToUser === true);
+      // 【v0.6.73】默认关闭在场让权（连续自动化，不因人在场暂停推进）
+      ok('O3 默认 yieldToUser=false', ZHS.config.yieldToUser === false);
       ok('O4 默认 userIdleSec=90', ZHS.config.userIdleSec === 90);
       ok('O5 默认 answerDelayMin=2', ZHS.config.answerDelayMin === 2);
       ok('O6 默认 answerDelayMax=6', ZHS.config.answerDelayMax === 6);
 
-      const cfgOn = JSON.stringify({ yieldToUser: true, userIdleSec: 90 });
-      const cfgOff = JSON.stringify({ yieldToUser: false, userIdleSec: 90 });
+      // 必须带 configRev=7：getConfig() 对 configRev<7 的存档会强制套用
+      // FORCE_UPGRADE.yieldToUser=false。测试要验证开关本身的行为，
+      // 就得模拟「已完成迁移的新存档」，否则写入的 true 会被迁移逻辑覆盖。
+      const cfgOn = JSON.stringify({ yieldToUser: true, userIdleSec: 90, configRev: 7 });
+      const cfgOff = JSON.stringify({ yieldToUser: false, userIdleSec: 90, configRev: 7 });
 
       // 开启 + 聚焦 + 刚有活动 → 在场（让权=true）
       win.GM_setValue('zhs-helper-config', cfgOn);
@@ -4116,9 +4122,11 @@ Promise.all([_n3, _n4, _stopCond, _fakeFin, _manualAns, _noreplay, _transient, _
       win.dispatchEvent(new win.Event('keydown'));
       ok('O12 键盘活动后→在场(true)', ZHS.Presence.isUserPresent() === true);
 
-      // 调度器让权闸门委托给 Presence
+      // 【v0.6.73】调度器让权闸门已与 Presence 解耦：恒 false（自动看课不因人在场让权，
+      // 仅平台明确报错才停）。旧断言「与 Presence 一致」只在 yieldToUser 默认关时碰巧成立，
+      // 一旦开关打开就暴露分歧——它检验的是已废弃的委托关系，故改为验证恒不让权。
       ok('O13 调度器._shouldYield 已暴露', typeof ZHS.Scheduler._shouldYield === 'function');
-      ok('O14 调度器让权闸门与 Presence 一致', ZHS.Scheduler._shouldYield() === ZHS.Presence.shouldYield());
+      ok('O14 调度器让权闸门恒 false（已与 Presence 解耦）', ZHS.Scheduler._shouldYield() === false);
 
       stopAllTimers();
     }
