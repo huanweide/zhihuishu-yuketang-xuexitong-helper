@@ -1,40 +1,34 @@
 ## 这个 PR 解决什么
 
-<!-- 一句话：改了什么、为什么改 -->
+<!-- 一句话：改了什么、为什么改。若关联 issue，请附链接。 -->
 
 ## 改动范围
 
-<!-- 列出动到的模块，例如：05-scheduler.js / 06-panel.js -->
+- [ ] ReTri 统一版（`scripts/`、`packages/base/`、`packages/retri-lab/`，版本 2.8.0）
+- [ ] 归档智慧树内核（`packages/zhihuishu/`，独立版本 0.6.74）
+- [ ] 测试 / 构建脚本 / CI
+- [ ] 文档（README / CHANGELOG / docs / CONTRIBUTING）
 
-- [ ] `src/*.js`
-- [ ] `test/run.js`
-- [ ] 文档（README / CHANGELOG / docs/）
+## 门禁自检
 
-## 门禁自检（四条必须全过）
+两套版本与责任见 [CONTRIBUTING.md](../CONTRIBUTING.md)，不要混用版本号或覆盖根目录的正式产物。
 
 ```bash
-node build.js                  # 拼装 dist
-node tools/check-dist-fresh.js # dist 与 src 一致
-node tools/check-test-registry.js    # 异步测试组登记检查（漏 await = 假绿）
-node test/run.js                     # 逻辑单测（当前基线：755 通过 / 0 失败）
-node tools/check-docs-consistency.js --tests 755   # 文档一致性（CI 强制）
-git diff --cached              # 确认无密钥 / token 进暂存区
+npm run build
+git diff --check
+npm test                         # 统一版逻辑/契约 231 项
+npm run test:browser             # 统一版真 Chrome 仿真 42 项，可用 CHROME_PATH
+node packages/zhihuishu/tools/check-dist-fresh.js
+node packages/zhihuishu/tools/check-test-registry.js
+npm run test:legacy              # 归档智慧树内核 755 项
+node packages/zhihuishu/tools/check-docs-consistency.js --tests 755
 ```
 
-- [ ] `node build.js` 通过
-- [ ] `node tools/check-dist-fresh.js` 通过
-- [ ] `node test/run.js` 通过（如断言数变化，说明新增了测试，请在 PR 里写明）
-- [ ] 未引入密钥 / token / 个人数据
-
-## 红线自查
-
-本项目有四条不越界的红线，改动若触碰任一请说明理由：
-
-- [ ] 未自动跳转进入作业 / 考试页面
-- [ ] 未对视频做 `seek`（只点真实播放按钮）
-- [ ] 未劫持用户主动操作（用户手动操作时脚本让路）
-- [ ] 未引入无依据的随机兜底（`gatedRandom` 默认关）
+- [ ] 对应门禁全绿；没有运行的真机项目已注明原因
+- [ ] 测试或文档计数有变化时，已同步对应包自己的文档
+- [ ] 已确认暂存区没有 API Key、Cookie、浏览器 profile、真实课程或隐私截图
+- [ ] 未改历史、未 force push；没有把旧独立产物覆盖统一版
 
 ## 备注
 
-<!-- 权衡、残留限制、后续 TODO -->
+<!-- 权衡、残留限制、静态桩与实盘的区别、后续 TODO -->

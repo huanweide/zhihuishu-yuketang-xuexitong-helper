@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name        rei · 网课助手（智慧树 / 全平台）
-// @version     2.2.1
-// @description 智慧树 / 知到、超星学习通、雨课堂 三家网课平台的看课助手：自动连播、自动跳节、课中弹题作答、倍速静音。内置打印 / 存 PDF。
-// @author      huanweide（内核源自木金 4.16.3，MIT）
+// @name       				ReTri 网课助手
+// @version    				4.16.3
+// @description				一键安装，一键使用，内置详细使用教程，支持手机和平板|免费题库|超星学习通|智慧树|知到|智慧职教|雨课堂|中国大学mooc|自动答题|自动刷课|自动答题||支持倍速|后台挂机，本脚本仅供个人研究学习使用，请勿用于非法用途，产生一切法律责任用户自行承担。具体的功能请查看脚本悬浮窗中的教程页面，示，支持  【超星学习通】 【知到智慧树】 【雨课堂】 等网课的学习，作业。具体的功能请查看脚本悬浮窗中的教程页面。
+// @author     				huanweide（ReTri）
 // @match      				*://*.zhihuishu.com/*
 // @match      				*://*.hike-teaching-center.polymas.com/*
 // @match      				*://*.chaoxing.com/*
@@ -49,17 +49,21 @@
 // @grant      				GM_addValueChangeListener
 // @grant      				GM_removeValueChangeListener
 // @run-at     				document-start
-// @namespace   https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper
-// @homepage    https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper
-// @source      https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper
+// @namespace  				https://wk.bobo91.com/
+// @homepage   				https://wk.bobo91.com/
+// @source     				https://wk.bobo91.com/
+// @icon       				https://wk.bobo91.com/logo.png
+// @connect    				enncy.cn
+// @connect    				icodef.com
+// @connect    				dati.bobo91.com
+// @connect    				*
+// @connect    				ocsjs.com
+// @connect    				zaizhexue.top
+// @connect    				localhost
+// @connect    				127.0.0.1
+// @antifeature				payment
 // @grant        GM_addStyle
 // @match        *://chaoxing.com/*
-// @updateURL   https://cdn.jsdelivr.net/gh/huanweide/zhihuishu-yuketang-xuexitong-helper@master/dist/rei-course-assistant.user.js
-// @downloadURL https://cdn.jsdelivr.net/gh/huanweide/zhihuishu-yuketang-xuexitong-helper@master/dist/rei-course-assistant.user.js
-// @connect         ocsjs.com
-// @connect         localhost
-// @connect         127.0.0.1
-// @connect         *
 // ==/UserScript==
 
 var __defProp = Object.defineProperty;
@@ -2451,7 +2455,7 @@ var __publicField = (obj, key, value) => {
       this.classList.add(this.type);
       Object.assign(this.style, this.modalStyle || {});
       const profile = (0, dom_1$1.h)("div", {
-        innerText: this.profile || "弹窗来自: Rui " + (((_a = tampermonkey_1.$gm.getInfos()) === null || _a === void 0 ? void 0 : _a.script.version) || ""),
+        innerText: this.profile || "弹窗来自: ReTri " + (((_a = tampermonkey_1.$gm.getInfos()) === null || _a === void 0 ? void 0 : _a.script.version) || ""),
         className: "modal-profile"
       });
       this._title.innerText = this.title;
@@ -2752,7 +2756,7 @@ var __publicField = (obj, key, value) => {
           if (selected) {
             dropdown2.classList.add("active");
           }
-          dropdown2.triggerElement = (0, utils_1.h)("div", { className: "dropdown-trigger-element" }, ({ "知到智慧树": "智慧树", "通用": "设置", "后台": "更多" })[project2.name] || project2.name);
+          dropdown2.triggerElement = (0, utils_1.h)("div", { className: "dropdown-trigger-element" }, project2.name);
           dropdown2.triggerElement.style.padding = "0px 8px";
           dropdown2.content.append(...options);
           scriptDropdowns.push(dropdown2);
@@ -3136,8 +3140,8 @@ var __publicField = (obj, key, value) => {
             title: renderConfig.title,
             styles: renderConfig.styles,
             defaultPanelName: renderConfig.defaultPanelName,
-            fontsize: 14,
-            switchPoint: 3,
+            fontsize: RenderScript2.cfg.fontsize,
+            switchPoint: RenderScript2.cfg.switchPoint,
             switchKey: "o"
           },
           store: {
@@ -3218,17 +3222,43 @@ var __publicField = (obj, key, value) => {
       matches: (config2 === null || config2 === void 0 ? void 0 : config2.matches) || [["所有", /.*/]],
       namespace: "render.panel",
       configs: {
+        notes: {
+          defaultValue: ui_12.$ui.notes([
+            [
+              "如果需要隐藏整个窗口，可以点击下方隐藏按钮，",
+              "隐藏后可以快速三击屏幕中的任意地方",
+              "来重新在鼠标位置显示窗口。"
+            ],
+            "窗口连续点击显示的次数可以自定义，默认为三次",
+            ["窗口快捷键列表：", "ctrl + o : 隐藏/打开 面板"]
+          ]).outerHTML
+        },
         x: { defaultValue: window.innerWidth * 0.1 },
         y: { defaultValue: window.innerWidth * 0.1 },
         visual: { defaultValue: "normal" },
         firstCloseAlert: {
           defaultValue: true
+        },
+        fontsize: {
+          label: "字体大小（像素）",
+          attrs: { type: "number", min: 12, max: 24, step: 1 },
+          defaultValue: 14
+        },
+        switchPoint: {
+          label: "窗口显示连点（次数）",
+          attrs: {
+            type: "number",
+            min: 3,
+            max: 10,
+            step: 1,
+            title: "设置当连续点击屏幕 N 次时，可以进行面板的 隐藏/显示 切换，默认连续点击屏幕三下"
+          },
+          defaultValue: 3
         }
       },
       methods() {
         return {
           pin: (script2) => start_12.$win === null || start_12.$win === void 0 ? void 0 : start_12.$win.pin(script2),
-          hidden: () => start_12.$win === null || start_12.$win === void 0 ? void 0 : start_12.$win.hidden(),
           minimize: () => start_12.$win === null || start_12.$win === void 0 ? void 0 : start_12.$win.minimize(),
           setPosition: (x, y) => {
             if (start_12.$win) {
@@ -3248,7 +3278,7 @@ var __publicField = (obj, key, value) => {
           if (this.cfg.firstCloseAlert) {
             exports3.$modal.confirm({
               content: ui_12.$ui.notes([
-                "隐藏后在任务面板点「设置」或按 Ctrl + O 可重新打开。",
+                "隐藏脚本页面后，快速点击页面三下（可以在悬浮窗设置中调整次数）即可重新显示脚本。如果三下无效，可以尝试删除脚本重新安装。",
                 "请确认是否关闭。（此后不再显示此弹窗）"
               ]),
               onConfirm: () => {
@@ -3260,11 +3290,7 @@ var __publicField = (obj, key, value) => {
             start_12.$win === null || start_12.$win === void 0 ? void 0 : start_12.$win.hidden();
           }
         };
-        panel.body.replaceChildren(
-          (0, dom_12.h)("div", { className: "notes card", style: { margin: "8px 0", fontWeight: "600" } }, "rei · 网课助手"),
-          (0, dom_12.h)("div", { className: "secondary", style: { margin: "4px 0 10px" } }, "内核 OCS 4.16.3 · 自动看课 + 自动答题"),
-          closeBtn
-        );
+        panel.body.replaceChildren((0, dom_12.h)("hr"), closeBtn);
       }
     });
     exports3.createRenderScript = createRenderScript;
@@ -7181,17 +7207,17 @@ ${content}</tr>
         }
       }),
       appConfigSync: new lib.Script({
-        name: "🔄️ 配置同步（已停用）",
+        name: "🔄️ 软件配置同步",
         namespace: "background.app",
         matches: [["所有页面", /./]],
-        hideInPanel: true,
+        hideInPanel: lib.$gm.getInfos() === void 0,
         configs: {
           notes: {
             defaultValue: lib.$ui.notes([
               [
                 lib.h("span", [
                   "如果您使用",
-                  lib.h("a", { href: "https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper", target: "_blank" }, "GitHub"),
+                  lib.h("a", { href: "https://wk.bobo91.com", target: "_blank" }, "桌面软件"),
                   "启动浏览器，并使用此脚本，"
                 ]),
                 "我们会同步软件中的配置到此脚本上，方便多个浏览器的管理。",
@@ -7228,7 +7254,7 @@ ${content}</tr>
               const tip = lib.h("div", { className: "notes card" }, ["当前浏览器不是由桌面端软件启动，无法同步配置。"]);
               panel.body.replaceChildren(lib.h("hr"), tip);
             } else if (this.cfg.sync_status === "not_open_sync") {
-              const tip = lib.h("div", { className: "notes card" }, ["本版本不提供配置同步"]);
+              const tip = lib.h("div", { className: "notes card" }, ["桌面端软件未开启配置同步功能"]);
               panel.body.replaceChildren(lib.h("hr"), tip);
             } else if (this.cfg.sync_status === "empty_config") {
               const tip = lib.h("div", { className: "notes card" }, ["已成功连接到软件，但配置为空。"]);
@@ -7395,7 +7421,10 @@ ${content}</tr>
         methods() {
           return {
             getLastVersion: async () => {
-              return { "last-version": "2.2.1" };
+              return await request("https://dati.bobo91.com/ocs-version.json?t=" + Date.now(), {
+                method: "get",
+                type: "GM_xmlhttpRequest"
+              });
             }
           };
         },
@@ -7895,12 +7924,13 @@ ${content}</tr>
             }
             return void 0;
           }).find((m) => m !== void 0);
-          await lib.$menu("首页", { scriptPanelLink: CommonProject.scripts.guide });
+          await lib.$menu("🏠", { scriptPanelLink: CommonProject.scripts.guide });
           if (currentStudyScript)
-            await lib.$menu("看课", { scriptPanelLink: currentStudyScript });
-          await lib.$menu("查题", { scriptPanelLink: CommonProject.scripts.workResults });
-          await lib.$menu("设置", { scriptPanelLink: CommonProject.scripts.settings });
-          await lib.$menu("更新", { scriptPanelLink: BackgroundProject.scripts.update });
+            await lib.$menu("🖥️", { scriptPanelLink: currentStudyScript });
+          await lib.$menu("🔎", { scriptPanelLink: CommonProject.scripts.workResults });
+          await lib.$menu("⚙️", { scriptPanelLink: CommonProject.scripts.settings });
+          await lib.$menu("📥", { scriptPanelLink: BackgroundProject.scripts.update });
+          await lib.$menu("📄", { scriptPanelLink: BackgroundProject.scripts.console });
         }
       })
     }
@@ -8401,7 +8431,7 @@ ${content}</tr>
               "打开任意网课平台，进入视频、作业页面等待脚本运行，",
               "⚠️ 禁止与其他脚本一起使用（不兼容），也不能开多个相同脚本",
               "⚠️ 禁止最小化浏览器、切屏，否则可能导致脚本无法运行！",
-              "遇到问题请到 GitHub Issues 反馈，附上控制台日志。"
+              "有疑问请访问下方交流群，进群后带截图进行反馈。"
             ]).outerHTML
           }
         },
@@ -8480,7 +8510,7 @@ ${content}</tr>
                     [
                       lib.h("div", { style: { fontSize: "16px", marginBottom: "8px" } }, [
                         lib.h("b", "题库配置填写教程👉："),
-                        lib.h("a", { href: "https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper/" }, "https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper/")
+                        lib.h("a", { href: "https://wk.bobo91.com/" }, "https://wk.bobo91.com/")
                       ])
                     ],
                     [
@@ -8687,7 +8717,7 @@ ${content}</tr>
                                         lib.h(
                                           "a",
                                           {
-                                            href: "https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper/"
+                                            href: "https://wk.bobo91.com/"
                                           },
                                           "全域名通用版本"
                                         ),
@@ -8969,7 +8999,7 @@ ${content}</tr>
                 className: "base-style-button ",
                 style: { display: "none" },
                 onclick() {
-                  window.open("https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper/", "_blank");
+                  window.open("https://wk.bobo91.com/", "_blank");
                 }
               },
               "📖连接失败如何解决？"
@@ -9566,7 +9596,7 @@ ${content}</tr>
                   changelog
                 ])
               });
-              const md = await request("https://cdn.jsdelivr.net/gh/huanweide/rui-course-assistant@main/CHANGELOG.md?t=" + Date.now(), {
+              const md = await request("https://cdn.ocsjs.com/articles/ocs/changelog.md?t=" + Date.now(), {
                 type: "GM_xmlhttpRequest",
                 responseType: "text",
                 method: "get"
@@ -9847,14 +9877,14 @@ ${content}</tr>
         ])
       });
     };
-    const gotoHome = lib.h("button", { className: "base-style-button-secondary" }, "📖 使用须知");
-    gotoHome.onclick = () => window.open("https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper/", "_blank");
-    const contactUs = lib.h("button", { className: "base-style-button-secondary" }, "🐙 GitHub");
-    contactUs.onclick = () => window.open("https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper/", "_blank");
+    const gotoHome = lib.h("button", { className: "base-style-button-secondary" }, "🏡官网教程");
+    gotoHome.onclick = () => window.open("https://wk.bobo91.com/", "_blank");
+    const contactUs = lib.h("button", { className: "base-style-button-secondary" }, "🗨️交流群");
+    contactUs.onclick = () => window.open("https://wk.bobo91.com/", "_blank");
     const changeLog = lib.h("button", { className: "base-style-button-secondary" }, "📄更新日志");
     changeLog.onclick = () => CommonProject.scripts.apps.methods.showChangelog();
     const closeGuide = lib.h("button", { className: "base-style-button-secondary" }, "📄如何关闭脚本？");
-    closeGuide.onclick = () => window.open("https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper/", "_blank");
+    closeGuide.onclick = () => window.open("https://wk.bobo91.com/", "_blank");
     const cardStyle = {
       border: "1px solid #eee",
       borderRadius: "4px",
@@ -9898,10 +9928,10 @@ ${content}</tr>
       let href = "#";
       if (err == null ? void 0 : err.includes("is not valid JSON")) {
         err = "题库返回数据错误";
-        href = "https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper/";
+        href = "https://wk.bobo91.com/";
       } else if (err == null ? void 0 : err.includes("题库连接失败")) {
         err = "题库连接失败";
-        href = "https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper/";
+        href = "https://wk.bobo91.com/";
       }
       info = lib.h("div", { className: "result-info error" }, [
         "❌ " + err,
@@ -9964,7 +9994,7 @@ ${content}</tr>
   }
   const $playwright = {
     showError: () => {
-      const href = "https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper/";
+      const href = "https://wk.bobo91.com/";
       const errorEl = lib.h("div", [
         "当前页面需要下载桌面端，并在桌面端中新建浏览器，在新建的浏览器中才能进行正常刷课，点击链接查看详情 => ",
         lib.h("a", { href, target: "_blank" }, href)
@@ -19580,7 +19610,7 @@ ${content}</tr>
               "请点击任意小节，脚本会自动运行，并自动下一节。",
               "修改音量、倍速后请刷新页面使设置生效。",
               "⚠️ 章节测试自动答题还在开发中，请耐心等待",
-              "⚠️ 未配置题库时，弹题会留空交人工，不会瞎猜。"
+              "⚠️ 手动搜题可使用官方题库的在线搜题功能： tk.enncy.cn "
             ]).outerHTML
           },
           currentLeafIndex: {
@@ -19806,13 +19836,16 @@ ${content}</tr>
           }
         },
         async oncomplete() {
+          // [v2.7.1 静默守护] 2026-12-20
+          // 旧实现：把整棵目录树全部展开、满屏弹提示（等待任务加载中/即将开始自动学习/
+          // 即将开始视频学习/视频学习完成/检测到视频切换中）、视频播完自动点下一节。
+          // 用户实测：ai-workspace 这类课程只需要持续监听、不干扰。
+          // 新契约：不展开节点、不弹任何提示、不自动点下一节、不刷新页面；只盯住当前视频，
+          // 暂停了就继续，换视频了就继续盯新的。
           if (location.href.includes("ai-workspace/lms-graph-mobile")) {
-            await lib.$message.warn("即将切换到电脑版AI课程...");
-            await lib.$.sleep(3e3);
             location.href = location.href.replace("lms-graph-mobile", "lms-graph");
             return;
           }
-          await lib.$.sleep(3e3);
           CommonProject.scripts.render.methods.pin(this);
           this.onConfigChange("volume", (curr) => {
             state.study.currentMedia && (state.study.currentMedia.volume = curr);
@@ -19820,70 +19853,23 @@ ${content}</tr>
           this.onConfigChange("playbackRate", (curr) => {
             state.study.currentMedia && (state.study.currentMedia.playbackRate = curr);
           });
-          const max_level = 5;
-          for (let i = 0; i < max_level; i++) {
-            document.querySelectorAll(".expand-icon:not(.is-expanded )").forEach((el) => el.click());
-            await lib.$.sleep(100);
-          }
-          const getJobs = () => Array.from(document.querySelectorAll("div.leaf-item"));
-          const getJobName = () => {
-            var _a;
-            return ((_a = document.querySelector(".leaf-item.is-active .leaf-item-title")) == null ? void 0 : _a.textContent) || "未知任务点";
-          };
-          const getNextJob = () => {
-            let jobs = getJobs();
-            const active_index = jobs.findIndex((job) => job.classList.contains("is-active"));
-            if (!this.cfg.restudy) {
-              jobs = jobs.splice(active_index);
-              jobs = jobs.filter((el) => !el.querySelector(".icon-yuanquangou"));
-              jobs = jobs.filter((el) => {
-                var _a;
-                return !(((_a = el.querySelector(".leaf-item-tag")) == null ? void 0 : _a.textContent) || "").includes("自测");
-              });
-            }
-            const new_active_index = jobs.findIndex((job) => job.classList.contains("is-active"));
-            return jobs[new_active_index + 1];
-          };
-          try {
-            $msg.info("等待任务加载中...");
-            await waitForElement(".detail-container", {
-              timeout_seconds: 10 * 1e3
-            });
-            $msg.info("即将开始自动学习");
-          } catch (e) {
-            lib.$message.error("元素加载失败，请刷新界面重试。");
-          }
-          const study2 = async () => {
+          const options = { volume: this.cfg.volume, playbackRate: this.cfg.playbackRate };
+          let watched = null;
+          const silentLoop = async () => {
             try {
-              if (lib.$el(".detail-container video")) {
-                $msg.info("即将开始视频学习：" + getJobName());
-                await ai_watch({
-                  volume: this.cfg.volume,
-                  playbackRate: this.cfg.playbackRate
-                });
-                $msg.success("视频学习完成");
-                await lib.$.sleep(3e3);
+              const cur = document.querySelector(".detail-container video");
+              if (!cur || cur.ended || !cur.isConnected) {
+                if (watched && watched !== cur) watched = null;
+                return;
               }
-              if (lib.$el(".detail-container .problem-common")) {
-                $msg.warn("自测任务暂未支持，请联系作者反馈：" + getJobName());
-                await lib.$.sleep(3e3);
-              }
-            } catch (e) {
-              lib.$message.error(`当前任务点无法完成，即将跳转下一节（${e}）`);
-            }
-            const next2 = getNextJob();
-            if (!next2) {
-              return lib.$modal.alert({
-                content: "检测到当前视频全部播放完毕，如果还有未完成的视频请刷新重试，或者打开复习模式。"
-              });
-            }
-            next2.click();
-            await lib.$.sleep(200);
-            next2.scrollIntoView({ behavior: "smooth", block: "center" });
-            await lib.$.sleep(3e3);
-            study2();
+              if (watched === cur) return;
+              watched = cur;
+              await ai_watch(options);
+              if (watched === cur) watched = null;
+            } catch (e) { watched = null; }
           };
-          study2();
+          setInterval(silentLoop, 2000);
+          silentLoop();
         }
       }),
       "font-decrypt": new lib.Script({
@@ -19922,45 +19908,46 @@ ${content}</tr>
     }
   }
   async function ai_watch(options) {
-    const set = async () => {
-      await lib.$.sleep(1e3);
-      const media = await waitForElement(".detail-container video", {
-        timeout_seconds: 10 * 1e3
-      });
-      console.log("media", media);
-      await lib.$.sleep(1e3);
-      state.study.currentMedia = media;
-      if (media) {
-        media.currentTime = 1;
-        media.volume = options.volume;
-        media.playbackRate = options.playbackRate;
-      }
-      return state.study.currentMedia;
-    };
-    lib.$message.info("开始播放");
-    const video = await set();
-    if (!video) {
-      throw new Error("video not found!");
-    }
-    return new Promise((resolve, reject) => {
-      const videoCheckInterval = setInterval(async () => {
-        if ((video == null ? void 0 : video.isConnected) === false) {
-          clearInterval(videoCheckInterval);
-          lib.$message.info({ content: "检测到视频切换中..." });
-          resolve();
-        }
-      }, 3e3);
-      playMedia(() => video == null ? void 0 : video.play());
-      video.onpause = async () => {
-        if (!(video == null ? void 0 : video.ended)) {
-          await lib.$.sleep(1e3);
-          video == null ? void 0 : video.play();
-        }
-      };
-      video.onended = () => {
-        clearInterval(videoCheckInterval);
+    // [v2.7.1 静默守护] 2026-12-20
+    // 旧实现：进页面就把进度条拉到 1 秒（media.currentTime = 1）、弹「开始播放」、
+    // 每次 onpause 无条件 sleep 1s 后 play。用户实测：这些全是干扰。
+    // 新契约：只做一件事 —— 视频暂停了就让它继续；不 seek、不主动暂停、不弹任何提示。
+    const media = await waitForElement(".detail-container video", { timeout_seconds: 10 * 1e3 });
+    if (!media) throw new Error("video not found!");
+    state.study.currentMedia = media;
+    const opt = options || {};
+    try {
+      const vol = Number(opt.volume);
+      if (Number.isFinite(vol) && vol >= 0 && vol <= 1 && media.volume !== vol) media.volume = vol;
+    } catch (e) { /* 忽略 */ }
+    try {
+      const pr = Number(opt.playbackRate);
+      if (Number.isFinite(pr) && pr > 0 && media.playbackRate !== pr) media.playbackRate = pr;
+    } catch (e) { /* 忽略 */ }
+    return new Promise((resolve) => {
+      let done = false;
+      let lastTry = 0;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearInterval(timer);
+        try { media.removeEventListener("pause", onPause); } catch (e) { /* 忽略 */ }
         resolve();
       };
+      const tryResume = () => {
+        if (done || media.ended || !media.isConnected || !media.paused) return;
+        const now = Date.now();
+        if (now - lastTry < 800) return;
+        lastTry = now;
+        try { const p = media.play(); if (p && typeof p.catch === "function") p.catch(() => {}); } catch (e) { /* 忽略 */ }
+      };
+      const onPause = () => { if (!media.ended) setTimeout(tryResume, 300); };
+      try { media.addEventListener("pause", onPause); } catch (e) { /* 忽略 */ }
+      const timer = setInterval(() => {
+        if (!media.isConnected || media.ended) { finish(); return; }
+        tryResume();
+      }, 1000);
+      tryResume();
     });
   }
   async function v2_watch(options) {
@@ -19981,10 +19968,10 @@ ${content}</tr>
       console.log("media", media);
       await lib.$.sleep(1e3);
       state.study.currentMedia = media;
-      media.currentTime = 1;
+      /* [v2.7.1] 不再把进度拉回 1 秒：seek 是干扰，交给用户/平台自己的续播点 */
       return state.study.currentMedia;
     };
-    lib.$message.info("开始播放");
+    /* [v2.7.1] 静默：不弹「开始播放」 */
     const video = await set();
     if (!video) {
       throw new Error("video not found!");
@@ -20066,7 +20053,7 @@ ol {
 	margin: 0px;
 }
 a {
-	color: #FF8A3D;
+	color: #1890ff;
 }
 hr {
 	border-style: solid;
@@ -20119,7 +20106,7 @@ hr {
 	background: gainsboro;
 }
 .base-style-switch:checked {
-	background: #FF8A3D;
+	background: #1890ff;
 }
 .base-style-switch:disabled {
 	background-color: #f7f7f78b;
@@ -20289,9 +20276,9 @@ header-element .extra-menu-bar .script-panel-link:disabled:active {
 	box-shadow: none;
 }
 header-element .extra-menu-bar .script-panel-link.active {
-	background-color: rgba(255,138,61,.12);
-	border-color: #FF8A3D;
-	color: #FF8A3D;
+	background-color: #1890ff1a;
+	border-color: #1890ff;
+	color: #1890ff;
 }
 header-element .extra-menu-bar .script-panel-link + .script-panel-link {
 	margin-left: 4px;
@@ -20578,7 +20565,7 @@ script-panel-element + script-panel-element {
 	background: gainsboro;
 }
 .configs .configs-body config-element .config-wrapper input[type='checkbox']:checked {
-	background: #FF8A3D;
+	background: #1890ff;
 }
 .configs .configs-body config-element .config-wrapper input[type='checkbox']:disabled {
 	background-color: #f7f7f78b;
@@ -20658,7 +20645,7 @@ script-panel-element + script-panel-element {
 .message-container message-element.info {
 	background-color: #c9e7ff;
 	color: #004d95;
-	border: 1px solid #FF8A3D69;
+	border: 1px solid #1890ff69;
 }
 .message-container message-element.success {
 	background-color: #e8ffe0;
@@ -20937,7 +20924,7 @@ search-infos-element .search-result .search-result-answer-tag + .search-result-a
 search-infos-element .search-result .search-result-answer-tag.blue {
 	background-color: #e6f7ff;
 	border: 1px solid #91d5ff;
-	color: #FF8A3D;
+	color: #1890ff;
 }
 search-infos-element .search-result .search-result-answer-tag.green {
 	background-color: #f6ffed;
@@ -20962,7 +20949,7 @@ search-infos-element .search-result .search-result-answer-tag.yellow {
 search-infos-element .search-result-question-type {
 	background-color: #e6f7ff;
 	border: 1px solid #91d5ff;
-	color: #FF8A3D;
+	color: #1890ff;
 	margin-right: 8px;
 	padding: 0px 4px;
 	border-radius: 4px;
@@ -21089,7 +21076,7 @@ search-infos-element .error {
 	display: inline-block;
 }
 .dropdown.active .dropdown-trigger-element {
-	color: #FF8A3D;
+	color: #1890ff;
 }
 .dropdown-trigger-element {
 	cursor: pointer;
@@ -21120,8 +21107,8 @@ search-infos-element .error {
 	background-color: #f3f3f3;
 }
 .dropdown-content .dropdown-option.active {
-	background-color: rgba(255,138,61,.12);
-	color: #FF8A3D;
+	background-color: #1890ff1a;
+	color: #1890ff;
 }
 .space {
 	display: inline-flex;
@@ -21225,115 +21212,6 @@ modal-element {
 .checked .checkbox-label::before {
 	content: '🔼';
 }
-
-/* ================= Rui 主题覆盖（仅观感，不改逻辑） ================= */
-:host, :root {
-	font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-}
-/* ---- 窗口外壳：更轻的圆角与阴影 ---- */
-container-element {
-	border-radius: 12px !important;
-	border: 1px solid rgba(0,0,0,.06) !important;
-	box-shadow: 0 18px 48px -18px rgba(24,20,40,.4) !important;
-	overflow: hidden;
-}
-/* ---- 头部：品牌暖橙 ---- */
-header-element {
-	background: linear-gradient(135deg, #FF8A3D 0%, #FF5F6D 100%) !important;
-	color: #fff !important;
-	padding: 6px 8px 0 !important;
-	border-radius: 12px 12px 0 0 !important;
-}
-header-element .profile {
-	color: #fff !important;
-	font-weight: 700 !important;
-	font-size: 13px !important;
-	letter-spacing: .3px;
-	max-width: 160px;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-header-element .dropdown-trigger-element {
-	color: #fff !important;
-	background: rgba(255,255,255,.18) !important;
-	border: 1px solid rgba(255,255,255,.28) !important;
-	border-radius: 999px !important;
-	padding: 2px 10px !important;
-	text-decoration: none !important;
-	font-size: 12px;
-	line-height: 20px;
-}
-header-element .dropdown-trigger-element:hover {
-	background: rgba(255,255,255,.32) !important;
-}
-header-element .dropdown.active .dropdown-trigger-element {
-	background: #fff !important;
-	color: #E85D1F !important;
-}
-header-element .switch {
-	color: #fff !important;
-	border-radius: 6px;
-}
-header-element .switch:hover {
-	background: rgba(255,255,255,.2) !important;
-}
-header-element .extra-menu-bar {
-	border-top: 1px solid rgba(255,255,255,.22) !important;
-	padding-top: 5px !important;
-}
-header-element .extra-menu-bar .script-panel-link {
-	border-radius: 999px !important;
-	border: 1px solid rgba(255,255,255,.4) !important;
-	background: rgba(255,255,255,.1) !important;
-	color: #fff !important;
-	padding: 2px 10px !important;
-	font-size: 12px;
-}
-header-element .extra-menu-bar .script-panel-link:hover {
-	background: rgba(255,255,255,.26) !important;
-}
-header-element .extra-menu-bar .script-panel-link.active {
-	background: #fff !important;
-	border-color: #fff !important;
-	color: #E85D1F !important;
-}
-/* ---- 正文 ---- */
-script-panel-element {
-	border-radius: 0 0 12px 12px !important;
-	padding: 0 10px 12px !important;
-}
-script-panel-element .script-panel-body {
-	padding: 2px 6px !important;
-}
-.notes {
-	border-radius: 8px !important;
-	background: #FFF6F0 !important;
-	border-left: 3px solid #FF8A3D !important;
-}
-.card {
-	border-radius: 10px !important;
-}
-/* ---- 控件 ---- */
-button,
-[class*="base-style-button"],
-[class*="base-style-active-form-control"] {
-	border-radius: 8px !important;
-	transition: background .12s ease, border-color .12s ease, color .12s ease, transform .12s ease, box-shadow .12s ease;
-}
-button:hover,
-[class*="base-style-button"]:hover {
-	transform: translateY(-1px);
-}
-button:active,
-[class*="base-style-button"]:active {
-	transform: scale(.98);
-}
-.base-style-switch:checked { background: #FF8A3D !important; }
-/* ---- 滚动条 ---- */
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-thumb { background: rgba(0,0,0,.18); border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,.28); }
 `;
 
 /* eslint-disable no-undef */
@@ -21358,11 +21236,11 @@ if (
 ) {
   const open = confirm(
     `网课脚本不支持当前的脚本管理器（${GM_info.scriptHandler}）。` +
-    '请前往 https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper/ 下载指定的脚本管理器，例如 “Scriptcat 脚本猫” 或者 “Tampermonkey 油猴”'
+    '请前往 https://wk.bobo91.com/ 下载指定的脚本管理器，例如 “Scriptcat 脚本猫” 或者 “Tampermonkey 油猴”'
   );
 
   if (open) {
-    window.location.href = 'https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper/';
+    window.location.href = 'https://wk.bobo91.com/';
   }
   return;
 }
@@ -21383,13 +21261,13 @@ const infos = GM_info;
       renderScript: RenderScript,
       styles: [STYLE],
       defaultPanelName: CommonProject.scripts.guide.namespace,
-      title: "rei · 网课助手"
+      title: `OCS-${infos.script.version}`
     },
-    updatePage: 'https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper/'
+    updatePage: 'https://wk.bobo91.com/'
   });
 })();
 
-// Copyright (c) 2026 huanweide. MIT License. 内核源自木金 4.16.3。
+// Copyright (c) 2026 huanweide. MIT License.
 // 未经作者许可，禁止复制、二次发布、倒卖或改名分发。
 // 本发布版为干净可审核的可读源码版，未做混淆、加密、自解密或动态执行包裹。
 
@@ -21437,7 +21315,7 @@ const infos = GM_info;
     TRANSITION_CD_MS: 1000,
     TASK_TOAST_MS: 2000,
     TOAST_DURATION_MS: 2000,
-    UPDATE_URL: 'https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper/mujin-course-queue.user.js',
+    UPDATE_URL: 'https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper',
     UPDATE_CHECK_MS: 86400000,
     UPDATE_SNOOZE_MS: 86400000,
     UPDATE_TIMEOUT: 8000,
@@ -21462,7 +21340,7 @@ const infos = GM_info;
   const log = (msg, lv) => {
     const level = lv ?? 'log';
     const method = console[level] ?? console.log;
-    method('[Rui队列]', msg);
+    method('[ReTri队列]', msg);
   };
 
   function getUrlParam(name) {
@@ -24553,7 +24431,7 @@ const infos = GM_info;
           const mins = totalMs / 60000;
           clearState();
           UI.showAllDone(formatMinutes(mins));
-          try { GM_notification({ title: 'Rui 课程队列', text: '全部课程已完成！', timeout: CFG.NOTIFY_TIMEOUT }); }
+          try { GM_notification({ title: 'ReTri 课程队列', text: '全部课程已完成！', timeout: CFG.NOTIFY_TIMEOUT }); }
           catch (_) { /* 通知失败 */ }
         }
         return;
@@ -24688,7 +24566,7 @@ const infos = GM_info;
   pointer-events:auto !important;user-select:none !important;
 }
 .mjn3-header {
-  background:linear-gradient(135deg,#FF8A3D,#FF5F6D);color:#fff;
+  background:linear-gradient(135deg,#6366F1,#8B5CF6);color:#fff;
   padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px;
   cursor:move;user-select:none;
 }
@@ -24719,7 +24597,7 @@ const infos = GM_info;
 .mjn3-section { border-bottom:1px solid #f0f0f0; }
 .mjn3-section-header {
   padding:7px 10px;display:flex;align-items:center;justify-content:space-between;
-  background:#FFFBF8;font-weight:600;font-size:12px;color:#555;
+  background:#fafbff;font-weight:600;font-size:12px;color:#555;
 }
 .mjn3-section-body { max-height:145px;overflow-y:auto;padding:3px 6px; }
 .mjn3-section-body.empty { padding:12px;text-align:center;color:#999;font-size:12px; }
@@ -24727,16 +24605,16 @@ const infos = GM_info;
   display:flex;align-items:center;padding:4px 6px;border-radius:5px;
   margin-bottom:1px;transition:background .15s;cursor:pointer;
 }
-.mjn3-course-item:hover { background:#FFF6F0; }
+.mjn3-course-item:hover { background:#f0f2ff; }
 .mjn3-course-item input[type="checkbox"] {
   appearance:none !important;-webkit-appearance:none !important;box-sizing:border-box !important;
-  margin:0 6px 0 0;border:2px solid #FFBE99;border-radius:4px;background:#fff;
+  margin:0 6px 0 0;border:2px solid #a5b4fc;border-radius:4px;background:#fff;
   width:14px !important;height:14px !important;flex-shrink:0;
   display:inline-block !important;opacity:1 !important;visibility:visible !important;
   position:relative !important;pointer-events:auto !important;cursor:pointer !important;
 }
 .mjn3-course-item input[type="checkbox"]:checked {
-  background:#FF8A3D;border-color:#FF8A3D;
+  background:#6366F1;border-color:#6366F1;
 }
 .mjn3-course-item input[type="checkbox"]:checked::after {
   content:'';position:absolute;left:3px;top:0;width:4px;height:8px;
@@ -24754,21 +24632,21 @@ const infos = GM_info;
   padding:4px 8px;border:1px solid #ddd;border-radius:5px;
   background:#fff;color:#555;font-size:11px;cursor:pointer;transition:.15s;
 }
-.mjn3-sbtn:hover { border-color:#FF8A3D;color:#FF8A3D; }
+.mjn3-sbtn:hover { border-color:#6366F1;color:#6366F1; }
 .mjn3-sbtn:disabled { opacity:.5;cursor:not-allowed; }
-.mjn3-sbtn.primary { background:#FF8A3D;color:#fff;border-color:#FF8A3D; }
-.mjn3-sbtn.primary:hover { background:#F2741F; }
+.mjn3-sbtn.primary { background:#6366F1;color:#fff;border-color:#6366F1; }
+.mjn3-sbtn.primary:hover { background:#5558e6; }
 .mjn3-sbtn.danger { background:#fee2e2;color:#dc2626;border-color:#fecaca; }
 .mjn3-sbtn.danger:hover { background:#fecaca; }
 .mjn3-item {
   display:flex;align-items:center;padding:5px 8px;border-radius:6px;
-  margin-bottom:2px;background:#FFF9F5;transition:background .2s;
+  margin-bottom:2px;background:#f8f9ff;transition:background .2s;
 }
-.mjn3-item:hover { background:#FFF2E8; }
+.mjn3-item:hover { background:#eef0ff; }
 .mjn3-item.done { background:#f0fdf4;opacity:.8; }
 .mjn3-item.skipped { background:#fff7ed;opacity:.85; }
 .mjn3-idx {
-  width:20px;height:20px;border-radius:50%;background:#FF8A3D;color:#fff;
+  width:20px;height:20px;border-radius:50%;background:#6366F1;color:#fff;
   font-size:11px;display:flex;align-items:center;justify-content:center;
   margin-right:6px;flex-shrink:0;
 }
@@ -24783,12 +24661,12 @@ const infos = GM_info;
 }
 .mjn3-btn-rm { background:#fee2e2;color:#dc2626; }
 .mjn3-btn-rm:hover { background:#fecaca; }
-.mjn3-btn-up,.mjn3-btn-down { background:#FFEDE0;color:#FF8A3D; }
-.mjn3-btn-up:hover,.mjn3-btn-down:hover { background:#FFD8BF; }
+.mjn3-btn-up,.mjn3-btn-down { background:#e0e7ff;color:#6366F1; }
+.mjn3-btn-up:hover,.mjn3-btn-down:hover { background:#c7d2fe; }
 .mjn3-footer { padding:7px 8px;border-top:1px solid #f0f0f0;display:flex;gap:6px; }
 .mjn3-btn-start {
   flex:1;padding:7px 10px;border:none;border-radius:7px;
-  background:linear-gradient(135deg,#FF8A3D,#FF5F6D);color:#fff;
+  background:linear-gradient(135deg,#6366F1,#8B5CF6);color:#fff;
   font-size:13px;font-weight:600;cursor:pointer;transition:opacity .2s;
 }
 .mjn3-btn-start:hover { opacity:.9; }
@@ -24800,7 +24678,7 @@ const infos = GM_info;
 .mjn3-btn-sec:hover { border-color:#999;color:#333; }
 .mjn3-bar {
   position:fixed;bottom:0;left:0;right:0;z-index:999999;
-  background:linear-gradient(135deg,#FF8A3D,#FF5F6D);color:#fff;
+  background:linear-gradient(135deg,#6366F1,#8B5CF6);color:#fff;
   padding:10px 20px;display:flex;align-items:center;justify-content:space-between;
   font-family:"Microsoft YaHei","PingFang SC",sans-serif;font-size:13px;
 }
@@ -24830,10 +24708,10 @@ const infos = GM_info;
 }
 .mjn3-dialog .mjn3-icon.warn { background:linear-gradient(135deg,#f59e0b,#d97706); }
 .mjn3-dialog h2 { margin:0 0 8px;font-size:20px;color:#333; }
-.mjn3-dialog .mjn3-course { color:#FF8A3D;font-weight:600; }
+.mjn3-dialog .mjn3-course { color:#6366F1;font-weight:600; }
 .mjn3-dialog .mjn3-sub { font-size:14px;color:#888;margin-bottom:16px; }
 .mjn3-dialog .mjn3-cd { font-size:13px;color:#999;margin-bottom:20px; }
-.mjn3-dialog .mjn3-cd span { font-weight:700;color:#FF8A3D; }
+.mjn3-dialog .mjn3-cd span { font-weight:700;color:#6366F1; }
 .mjn3-dialog .mjn3-btns { display:flex;gap:12px;justify-content:center; }
 .mjn3-dialog .mjn3-btns .mjn3-btn-start { flex:0 1 auto;min-width:110px; }
 .mjn3-toast {
@@ -24850,11 +24728,11 @@ const infos = GM_info;
 }
 .mjn3-update-notice {
   position:fixed;top:82px;right:360px;z-index:99999998;width:300px;max-width:calc(100vw - 24px);
-  background:#fff;border:1px solid #FFD8BF;border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.18);
+  background:#fff;border:1px solid #c7d2fe;border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.18);
   font-family:"Microsoft YaHei","PingFang SC",sans-serif;color:#1f2937;overflow:hidden;
 }
 .mjn3-update-head {
-  background:linear-gradient(135deg,#FF8A3D,#FF5F6D);color:#fff;padding:9px 12px;
+  background:linear-gradient(135deg,#0ea5e9,#14b8a6);color:#fff;padding:9px 12px;
   display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:13px;
 }
 .mjn3-update-close {
@@ -24875,31 +24753,11 @@ const infos = GM_info;
   .mjn3-update-notice { right:12px;left:12px;top:74px;width:auto; }
 }
 .mjn3-loading {
-  display:inline-block;width:14px;height:14px;border:2px solid rgba(255,138,61,.3);
-  border-top-color:#FF8A3D;border-radius:50%;animation:mjn3-spin .6s linear infinite;
+  display:inline-block;width:14px;height:14px;border:2px solid rgba(99,102,241,.3);
+  border-top-color:#6366F1;border-radius:50%;animation:mjn3-spin .6s linear infinite;
   margin-right:6px;vertical-align:middle;
 }
 @keyframes mjn3-spin { to { transform:rotate(360deg); } }
-.mjn3-section[data-mjn3-fold] .mjn3-section-header { cursor:pointer; }
-.mjn3-section[data-mjn3-fold] .mjn3-section-header span:first-child::after { content:' ▸'; font-size:10px; color:#bbb; }
-.mjn3-section[data-mjn3-fold]:not(.folded) .mjn3-section-header span:first-child::after { content:' ▾'; }
-.mjn3-section.folded .mjn3-section-body,
-.mjn3-section.folded .mjn3-btn-row { display:none; }
-/* 关于 / 支持：从自研智慧树面板移植 */
-.mjn3-about { border-top:1px solid #f0f0f0; padding:0 10px 10px; font-size:11px; }
-.mjn3-about summary { cursor:pointer; padding:8px 0 6px; font-weight:600; color:#666; list-style:none; }
-.mjn3-about summary::-webkit-details-marker { display:none; }
-.mjn3-about summary::after { content:' ▾'; color:#bbb; }
-.mjn3-about[open] summary::after { content:' ▴'; }
-.mjn3-about .mjn3-about-head { margin:2px 0 6px; color:#8a6a58; font-size:11px; }
-.mjn3-about .mjn3-retri { font-weight:800; color:#E85D1F; margin-right:6px; letter-spacing:.4px; }
-.mjn3-about a { display:block; margin:5px 0; color:#E85D1F; text-decoration:none; }
-.mjn3-about a:hover { text-decoration:underline; }
-.mjn3-about .mjn3-sf { margin-top:8px; padding:8px 9px; border-radius:8px; background:#FFF7F1; border:1px solid #FFE2CF; }
-.mjn3-about .mjn3-sf-title { font-weight:700; color:#B4470F; margin-bottom:3px; }
-.mjn3-about .mjn3-sf-hint { color:#8a6a58; line-height:1.55; margin-bottom:6px; }
-.mjn3-about .mjn3-invite { margin-top:6px; width:100%; border:1px dashed #FFB98C; background:#fff; color:#B4470F; border-radius:6px; padding:5px 6px; cursor:pointer; font-size:11px; }
-.mjn3-about .mjn3-invite:hover { background:#FFF1E6; }
       `);
     },
 
@@ -25048,7 +24906,7 @@ const infos = GM_info;
       }
 
       panel.innerHTML = `<div class="mjn3-header">
-        <h3>rei · 网课助手</h3>
+        <h3>ReTri · 网课助手</h3>
         <div class="mjn3-header-actions">
           <button class="mjn3-home-btn" id="mjn3-course-home" title="回到账号首页">账号首页</button>
           <button class="mjn3-home-btn" id="mjn3-help" title="打开使用教程">使用教程</button>
@@ -25079,7 +24937,7 @@ const infos = GM_info;
           <button class="mjn3-btn-sec" id="mjn3-clear" ${q.length === 0 ? 'disabled' : ''}>清空</button>
         </div>
       </div>
-      <div class="mjn3-section folded" data-mjn3-fold>
+      <div class="mjn3-section">
         <div class="mjn3-section-header">
           <span>📘 考试列表</span>
           <span style="font-size:11px;color:#aaa;">${this._fetchedExams.length} 场</span>
@@ -25092,7 +24950,7 @@ const infos = GM_info;
           <button class="mjn3-sbtn" id="mjn3-add-selected-exams">添加选中到考试队列</button>
         </div>
       </div>
-      <div class="mjn3-section folded" data-mjn3-fold>
+      <div class="mjn3-section">
         <div class="mjn3-section-header">
           <span>📌 考试队列</span>
           <span style="font-size:11px;color:#aaa;">${examProg.done}/${examProg.total}</span>
@@ -25104,23 +24962,8 @@ const infos = GM_info;
           <button class="mjn3-sbtn" id="mjn3-exam-stop" ${!isExamRunning ? 'disabled' : ''}>停止考试队列</button>
           <button class="mjn3-sbtn" id="mjn3-exam-clear" ${examQ.length === 0 ? 'disabled' : ''}>清空考试</button>
         </div>
-      </div>
-      <details class="mjn3-about">
-        <summary>⭐ 关于 / 支持</summary>
-        <div class="mjn3-about-head"><span class="mjn3-retri">ReTri</span><span>rei · 网课助手 · 永久免费</span></div>
-        <a href="https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper" target="_blank" rel="noopener">⭐ 三平台总仓库 · 给个 Star</a>
-        <a href="https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper/blob/master/README.md" target="_blank" rel="noopener">📖 使用须知（必读）</a>
-        <div class="mjn3-sf">
-          <div class="mjn3-sf-title">🔑 还没有 API Key？免费领硅基流动</div>
-          <div class="mjn3-sf-hint">硅基流动是 DeepSeek / 大模型中转站，稳定且价格友好。用邀请链接注册，双方都有额度赠送。</div>
-          <a href="https://cloud.siliconflow.cn/i/axOmWfWi" target="_blank" rel="noopener">🚀 点击注册（自动带入邀请码）</a>
-          <button type="button" class="mjn3-invite" data-code="axOmWfWi" title="点击复制邀请码">邀请码 <b>axOmWfWi</b> · <span class="copy-tip">点击复制</span></button>
-        </div>
-      </details>`;
+      </div>`;
 
-      panel.querySelectorAll('[data-mjn3-fold] .mjn3-section-header').forEach(h => {
-        h.addEventListener('click', () => h.parentElement.classList.toggle('folded'));
-      });
       panel.querySelectorAll('[data-a]').forEach(b => {
         b.addEventListener('click', e => {
           e.stopPropagation();
@@ -25177,7 +25020,7 @@ const infos = GM_info;
       if (helpBtn) helpBtn.addEventListener('click', e => {
         e.preventDefault();
         e.stopPropagation();
-        const opened = window.open('https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper/', '_blank', 'noopener,noreferrer');
+        const opened = window.open('https://wk.bobo91.com/', '_blank', 'noopener,noreferrer');
         if (opened) {
           try { opened.opener = null; } catch (_) { /* ignore */ }
         }
@@ -25239,34 +25082,6 @@ const infos = GM_info;
       if (clearBtn) {
         clearBtn.addEventListener('click', () => {
           if (confirm('确定清空课程队列？已完成课程记录也会清除。')) { Scheduler.stop(); Queue.clear(); this._fetchedCourses = []; this.createPanel(); }
-        });
-      }
-
-      const inviteBtn = panel.querySelector('.mjn3-invite');
-      if (inviteBtn) {
-        inviteBtn.addEventListener('click', async (e) => {
-          e.stopPropagation();
-          const code = inviteBtn.getAttribute('data-code') || '';
-          const tipEl = inviteBtn.querySelector('.copy-tip');
-          const done = () => {
-            if (tipEl) tipEl.textContent = '已复制';
-            setTimeout(() => { if (tipEl) tipEl.textContent = '点击复制'; }, 1600);
-          };
-          try {
-            await navigator.clipboard.writeText(code);
-            done();
-          } catch (err) {
-            try {
-              const ta = document.createElement('textarea');
-              ta.value = code;
-              ta.style.cssText = 'position:fixed;opacity:0';
-              document.body.appendChild(ta);
-              ta.select();
-              document.execCommand('copy');
-              ta.remove();
-              done();
-            } catch (err2) { /* ignore */ }
-          }
         });
       }
 
@@ -25658,7 +25473,7 @@ const infos = GM_info;
         const inQ = q.some(c => c.url === course.url);
         const btn = document.createElement('span');
         btn.className = 'mjn3-add-btn';
-        btn.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;border:2px solid #FF8A3D;background:#fff;color:#FF8A3D;font-size:16px;font-weight:bold;cursor:pointer;transition:.2s;margin-left:6px;flex-shrink:0;line-height:1;';
+        btn.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;border:2px solid #6366F1;background:#fff;color:#6366F1;font-size:16px;font-weight:bold;cursor:pointer;transition:.2s;margin-left:6px;flex-shrink:0;line-height:1;';
         btn.textContent = inQ ? '✓' : '+';
         btn.title = inQ ? '已在队列中' : '添加到课程队列';
         if (inQ) { btn.style.background = '#22c55e'; btn.style.borderColor = '#22c55e'; btn.style.color = '#fff'; }
@@ -25769,7 +25584,7 @@ const infos = GM_info;
       bar.className = 'mjn3-bar';
       bar.id = 'mjn3-bar';
       bar.dataset.mjn3Ui = 'status';
-      bar.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:999999;background:linear-gradient(135deg,#FF8A3D,#FF5F6D);color:#fff;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;font-family:"Microsoft YaHei","PingFang SC",sans-serif;font-size:13px;box-sizing:border-box;';
+      bar.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:999999;background:linear-gradient(135deg,#6366F1,#8B5CF6);color:#fff;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;font-family:"Microsoft YaHei","PingFang SC",sans-serif;font-size:13px;box-sizing:border-box;';
       bar.innerHTML = `<div style="display:flex;align-items:center;gap:12px;">
         <span>📊 ${primaryText}</span>
         <div class="mjn3-pbar" style="width:150px;height:6px;background:rgba(255,255,255,.25);border-radius:3px;overflow:hidden;"><div class="mjn3-pfill" style="height:100%;background:#fff;border-radius:3px;transition:width .3s;width:${fillPct}%"></div></div>
@@ -25923,7 +25738,7 @@ const infos = GM_info;
       notice.addEventListener('click', e => e.stopPropagation());
       document.body.appendChild(notice);
 
-      try { GM_notification({ title: 'Rui 网课助手有新版本', text: `${info.currentVersion} → ${info.latestVersion}`, timeout: CFG.NOTIFY_TIMEOUT }); }
+      try { GM_notification({ title: 'ReTri 网课助手有新版本', text: `${info.currentVersion} → ${info.latestVersion}`, timeout: CFG.NOTIFY_TIMEOUT }); }
       catch (_) { /* 通知失败 */ }
     },
 
@@ -26007,257 +25822,4 @@ const infos = GM_info;
     runMain();
   }
 
-})();
-
-
-/* ================= rei 附加模块：单悬浮窗外壳 =================
- * 目标：页面上只留「rei · 网课助手」一个悬浮窗。
- *   1. 主窗（队列面板）出现后，把 OCS 设置窗口整窗隐藏（hidden）
- *   2. 主窗头部加「设置」按钮，点一下展开 OCS 设置层，再点收起
- *   3. 没有主窗的站点（如雨课堂）不隐藏，OCS 面板照常显示
- * 只调用原脚本公开的 methods，不读取、不修改它内部状态。
- */
-(function () {
-  'use strict';
-  if (window.__reiShell) return;
-  window.__reiShell = true;
-
-  var userOpened = false;
-  var autoHidden = false;
-  var restored = false;
-  var bootAt = Date.now();
-
-  function getApi() {
-    try {
-      var ocs = window.OCS;
-      return ocs && ocs.CommonProject && ocs.CommonProject.scripts &&
-        ocs.CommonProject.scripts.render && ocs.CommonProject.scripts.render.methods;
-    } catch (e) {
-      return null;
-    }
-  }
-
-  function addSettingsBtn() {
-    var actions = document.querySelector('.mjn3-panel .mjn3-header-actions');
-    if (!actions || actions.querySelector('#rei-settings-btn')) return;
-
-    var btn = document.createElement('button');
-    btn.id = 'rei-settings-btn';
-    btn.className = 'mjn3-home-btn';
-    btn.textContent = '设置';
-    btn.title = '打开 / 收起助手设置';
-    btn.style.background = '#fff';
-    btn.style.color = '#E85D1F';
-    btn.style.fontWeight = '700';
-    btn.addEventListener('click', function (e) {
-      e.stopPropagation();
-      var api = getApi();
-      if (!api) return;
-
-      if (!userOpened) {
-        if (typeof api.normal === 'function') api.normal();
-        try {
-          var s = window.OCS.CommonProject.scripts.settings;
-          if (s && typeof api.pin === 'function') api.pin(s);
-        } catch (err) { /* ignore */ }
-        userOpened = true;
-        autoHidden = false;
-        btn.textContent = '收起';
-      } else {
-        if (typeof api.hidden === 'function') api.hidden();
-        userOpened = false;
-        autoHidden = true;
-        btn.textContent = '设置';
-      }
-    });
-
-    actions.insertBefore(btn, actions.firstChild);
-  }
-
-  function tick() {
-    addSettingsBtn();
-    var api = getApi();
-    if (!api) return;
-
-    var hasMain = !!document.getElementById('mjn3-panel');
-    if (hasMain) {
-      // 主窗存在且用户没主动打开设置 → 整窗隐藏 OCS（只调一次，避免反复写存储）
-      if (!userOpened && !autoHidden && typeof api.hidden === 'function') {
-        api.hidden();
-        autoHidden = true;
-      }
-    } else if (!restored && Date.now() - bootAt > 4000) {
-      // 本站点没有主窗（如雨课堂）：把可能残留的隐藏态恢复成可见，避免整页无 UI
-      restored = true;
-      if (!userOpened && typeof api.normal === 'function') api.normal();
-    }
-  }
-
-  setInterval(tick, 1200);
-  tick();
-})();
-
-
-/* ================= rei 附加模块：平台异常自检 =================
- * 独立 IIFE，只监听页面文案，不拦截、不修改任何业务逻辑。
- * 命中平台风控提示时给出明确告知，避免用户在不知情下继续操作。
- */
-(function () {
-  'use strict';
-  if (window.__reiSelfGuard) return;
-  window.__reiSelfGuard = true;
-
-  var PAT = /检测到异常脚本|请关闭插件|检测到作弊|异常脚本|禁止使用脚本/;
-  var notified = false;
-
-  function check() {
-    if (notified) return;
-    var t = document.body ? document.body.innerText : '';
-    if (!t || t.length > 300000) return;
-    if (!PAT.test(t)) return;
-
-    notified = true;
-    var tip = document.createElement('div');
-    tip.id = 'rei-selfguard-tip';
-    tip.innerHTML =
-      '<b>检测到平台异常提示</b><br>' +
-      '可能触发了风控检查。建议立即停止自动操作，手动完成剩余内容；' +
-      '如页面已被限制，刷新后重新进入。';
-    tip.style.cssText = [
-      'position:fixed', 'left:50%', 'top:20px', 'transform:translateX(-50%)',
-      'z-index:2147483647', 'max-width:420px', 'padding:14px 18px',
-      'border-radius:10px', 'background:#FDF2F2', 'border:1px solid #C0392B',
-      'color:#7a2a22',
-      'font:13px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif',
-      'box-shadow:0 8px 24px rgba(0,0,0,.18)'
-    ].join(';');
-    document.documentElement.appendChild(tip);
-    setTimeout(function () { tip.remove(); }, 15000);
-    console.warn('[rei 助手] 检测到平台异常提示，建议停止自动操作');
-  }
-
-  setInterval(check, 3000);
-})();
-
-
-/* ================= Rui 附加模块：打印 / 存 PDF =================
- * 独立 IIFE，不读取、不修改上面任何代码。
- */
-(function () {
-  'use strict';
-  if (window.__ruiPrintInstalled) return;
-  window.__ruiPrintInstalled = true;
-
-  var BRAND = 'linear-gradient(135deg,#FF8A3D,#FF5277)';
-  var POS_KEY = 'rui_print_btn_pos';
-  var CSS = '@media print{' +
-    'button,input,select,textarea,nav,header,footer,aside,' +
-    '[class*="countdown"],[class*="timer"],#rui-print-bar{display:none!important}' +
-    'html,body{height:auto!important;overflow:visible!important;background:#fff!important}' +
-    '*{overflow:visible!important;max-height:none!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}' +
-    'img,canvas,svg,video{max-width:100%!important;height:auto!important;break-inside:avoid}' +
-    'li,[class*="question"],[class*="problem"],[class*="TiMu"],.stem_answer{break-inside:avoid;page-break-inside:avoid}' +
-    '@page{margin:12mm 10mm}}';
-
-  function hideOwnUI() {
-    var hidden = [];
-    var btn = document.getElementById('rui-print-bar');
-    if (btn) { hidden.push([btn, btn.style.display]); btn.style.display = 'none'; }
-    var wrappers = document.querySelectorAll('container-element, .ocs-wrapper');
-    for (var i = 0; i < wrappers.length; i++) {
-      hidden.push([wrappers[i], wrappers[i].style.display]);
-      wrappers[i].style.display = 'none';
-    }
-    return function () {
-      hidden.forEach(function (pair) { pair[0].style.display = pair[1]; });
-    };
-  }
-
-  function printPage() {
-    var style = document.createElement('style');
-    style.id = 'rui-print-style';
-    style.textContent = CSS;
-    document.head.appendChild(style);
-    var restore = hideOwnUI();
-    var cleanup = function () {
-      var s = document.getElementById('rui-print-style');
-      if (s) s.remove();
-      restore();
-      window.removeEventListener('afterprint', cleanup);
-    };
-    window.addEventListener('afterprint', cleanup);
-    setTimeout(function () { window.print(); setTimeout(cleanup, 3000); }, 80);
-  }
-
-  function mount() {
-    if (!document.documentElement) return setTimeout(mount, 50);
-    if (document.getElementById('rui-print-bar')) return;
-
-    var btn = document.createElement('button');
-    btn.id = 'rui-print-bar';
-    btn.textContent = '打印 / 存 PDF';
-    btn.title = '浏览器原生打印：背景图、跨域图、canvas 全部保留';
-    btn.style.cssText = [
-      'position:fixed', 'right:20px', 'bottom:100px', 'z-index:2147483647',
-      'padding:9px 14px', 'border:0', 'border-radius:999px',
-      'background:' + BRAND, 'color:#fff',
-      'font:600 13px/1 -apple-system,"Microsoft YaHei",sans-serif',
-      'box-shadow:0 6px 20px rgba(255,82,119,.4)',
-      'cursor:pointer', 'user-select:none'
-    ].join(';');
-
-    try {
-      var saved = JSON.parse(localStorage.getItem(POS_KEY) || 'null');
-      if (saved && isFinite(saved.x) && isFinite(saved.y)) {
-        btn.style.left = saved.x + 'px';
-        btn.style.top = saved.y + 'px';
-        btn.style.right = 'auto';
-        btn.style.bottom = 'auto';
-      }
-    } catch (e) {}
-
-    var dragging = false, moved = false, sx = 0, sy = 0, ox = 0, oy = 0;
-    btn.addEventListener('mousedown', function (e) {
-      if (e.button !== 0) return;
-      dragging = true; moved = false;
-      var r = btn.getBoundingClientRect();
-      sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top;
-      e.preventDefault();
-    });
-    document.addEventListener('mousemove', function (e) {
-      if (!dragging) return;
-      var dx = e.clientX - sx, dy = e.clientY - sy;
-      if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
-      btn.style.left = Math.max(0, Math.min(window.innerWidth - btn.offsetWidth, ox + dx)) + 'px';
-      btn.style.top = Math.max(0, Math.min(window.innerHeight - btn.offsetHeight, oy + dy)) + 'px';
-      btn.style.right = 'auto';
-      btn.style.bottom = 'auto';
-    });
-    document.addEventListener('mouseup', function () {
-      if (!dragging) return;
-      dragging = false;
-      if (!moved) return;
-      try {
-        localStorage.setItem(POS_KEY, JSON.stringify({
-          x: parseInt(btn.style.left, 10) || 0,
-          y: parseInt(btn.style.top, 10) || 0
-        }));
-      } catch (e) {}
-    });
-
-    btn.addEventListener('click', function () {
-      if (moved) { moved = false; return; }
-      printPage();
-    });
-
-    document.documentElement.appendChild(btn);
-  }
-
-  window.__ruiPrint = printPage;
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mount, { once: true });
-  } else {
-    mount();
-  }
 })();

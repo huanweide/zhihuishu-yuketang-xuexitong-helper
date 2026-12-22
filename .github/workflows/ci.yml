@@ -1,53 +1,49 @@
 name: CI
 
-# 门禁自动化：把本地四条命令搬进 CI，再追加第 ⑤ 条文档一致性、第 ③ 条测试组登记检查，
-# 让 README 的 Build 徽章有真实依据。
-# 注意：截屏测试（test/screenshot.js）需要真机浏览器，CI 里不跑——
-# 它的定位是「真机视觉验证」，不是门禁，放到本地手动执行。
 on:
   push:
     branches: [master]
   pull_request:
     branches: [master]
+  workflow_dispatch:
 
 jobs:
-  verify:
+  unified:
+    name: 统一版构建与逻辑回归
     runs-on: ubuntu-latest
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
-
-      - name: 准备 Node
+      - name: 准备 Node 22
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          # 不开 cache：本仓库没有 package-lock.json（依赖仅 jsdom + puppeteer-core，
-          # install 本就几秒），setup-node 的 cache:npm 会因找不到 lock 文件直接报错。
+      - name: 安装测试依赖
+        run: npm install --no-package-lock
+      - name: 构建唯一产物
+        run: npm run build
+      - name: 确认产物与提交一致
+        run: git diff --exit-code -- dist/rui-course-assistant.user.js
+      - name: 统一版逻辑与契约回归（231 项）
+        run: npm test
 
-      - name: 安装依赖
-        run: npm install
-
-      - name: ① 构建（拼装 dist）
-        run: node build.js
-
-      - name: ② 校验 dist 与 src 一致（漏 build 会被这条挡下）
-        run: node tools/check-dist-fresh.js
-
-      - name: ③ 测试组登记检查（异步组漏 await = 假绿，先静态拦一道）
-        run: node tools/check-test-registry.js
-
-      - name: ④ 逻辑单测
-        # 把实跑出的通过数抓出来，喂给第 ④ 条：README 上的数字从此由机器兜底，
-        # 不会再出现「版本升了、文档还写着上一版测试数」的漂移。
-        run: |
-          node test/run.js | tee /tmp/test.log
-          TESTS=$(grep -oE '通过 [0-9]+ / 失败' /tmp/test.log | grep -oE '[0-9]+' | head -1)
-          if [ -z "$TESTS" ]; then
-            echo "::error::抓不到测试通过数（test/run.js 输出格式变了？）"
-            exit 1
-          fi
-          echo "实跑通过数：$TESTS"
-          echo "TESTS=$TESTS" >> "$GITHUB_ENV"
-
-      - name: ⑤ 文档一致性（版本号四件套 + 测试数不漂移）
-        run: node tools/check-docs-consistency.js --tests "$TESTS"
+  legacy-zhihuishu:
+    name: 归档智慧树内核 v0.6.74
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+      - name: 准备 Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 安装 jsdom
+        run: npm install --no-package-lock
+      - name: 独立构建产物与源码一致
+        run: node packages/zhihuishu/tools/check-dist-fresh.js
+      - name: 异步测试登记完整
+        run: node packages/zhihuishu/tools/check-test-registry.js
+      - name: 逻辑单测（755 项）
+        run: npm run test:legacy
+      - name: 文档版本与测试数一致
+        run: node packages/zhihuishu/tools/check-docs-consistency.js --tests 755
