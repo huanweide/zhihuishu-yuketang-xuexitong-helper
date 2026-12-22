@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * test-yuketang-silent.js —— 雨课堂 AI 学伴「静默守护」回归门（v2.7.1）
+ * test-yuketang-silent.js —— 旧 OCS 静默守护基线（v2.7.1 历史行为，v2.8.0 仍保留在 legacyBundle）
+ * 注：v2.8.0 起雨课堂域名直接运行全量融合引擎；本测试继续守住旧 OCS 代码的静默基线，防止误改影响其它域名。
  *
  * 验收对象：dist/rui-course-assistant.user.js（用户真正安装的那份构建产物）
  * 验收契约（2026-12-20 用户真机反馈）：
@@ -58,8 +59,8 @@ function extractFn(src, signature) {
 (async () => {
   console.log('\n=== 1. 构建产物静态断言（dist/rui-course-assistant.user.js） ===');
   const head = text.slice(0, text.indexOf('==/UserScript=='));
-  ok('版本号已升到 2.7.1', /@version\s+2\.7\.1/.test(head));
-  ok('名字仍是 rui · 网课助手', /@name\s+.*网课助手/.test(head));
+  ok('版本号已升到 2.8.0', /@version\s+2\.8\.0/.test(head));
+  ok('名字仍是 ReTri 网课助手', /@name\s+.*网课助手/.test(head));
 
   // 1.1 暂停狗停用
   const hpAt = text.indexOf('window.__reiHumanPause = true;');

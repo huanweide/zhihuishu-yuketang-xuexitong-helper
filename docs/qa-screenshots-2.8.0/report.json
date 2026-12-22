@@ -1,0 +1,219 @@
+{
+  "at": "2026-12-22T07:21:09.858Z",
+  "version": "2.8.0",
+  "passed": 42,
+  "failed": 0,
+  "results": [
+    {
+      "name": "产物在 document-start 注入无异常",
+      "pass": true,
+      "extra": ""
+    },
+    {
+      "name": "新引擎版本标记为 2.8.0",
+      "pass": true,
+      "extra": "2.8.0"
+    },
+    {
+      "name": "仅出现一个 ReTri 学习台 iframe",
+      "pass": true,
+      "extra": "1"
+    },
+    {
+      "name": "旧 OCS 未在雨课堂域名启动（无 shadow 宿主）",
+      "pass": true,
+      "extra": "0 "
+    },
+    {
+      "name": "页面桥接暴露 start()",
+      "pass": true,
+      "extra": ""
+    },
+    {
+      "name": "启动至今无 pageerror",
+      "pass": true,
+      "extra": ""
+    },
+    {
+      "name": "标题为 ReTri 雨课堂学习台",
+      "pass": true,
+      "extra": "ReTri 雨课堂学习台"
+    },
+    {
+      "name": "副标题说明三大能力",
+      "pass": true,
+      "extra": "自习连播 · OCR 刷题 · 全流程任务"
+    },
+    {
+      "name": "初始屏有三步指引（模型配置→开始学习→看日志）",
+      "pass": true,
+      "extra": "01 模型配置 选服务商，填 API Key，保存并关闭。 | 02 开始学习 视频、合集、课件与考核任务，按目录顺序处理。 | 03 看运行日志 每一步都写在这里；左下角可清除本页进度。"
+    },
+    {
+      "name": "暖橙渐变头部",
+      "pass": true,
+      "extra": "linear-gradient(118deg, rgb(255, 153, 79) 0%, rgb(255, 117, 49) 48%, rgb(255, 90, 69) 100%)"
+    },
+    {
+      "name": "底栏视觉顺序：清除进度在左，模型配置 / 开始学习靠右",
+      "pass": true,
+      "extra": "n_clear@12 n_setting@367 n_button@450"
+    },
+    {
+      "name": "底栏完整可见且无横向溢出",
+      "pass": true,
+      "extra": "{\"vw\":546,\"vh\":436,\"footer\":{\"x\":0,\"y\":380,\"w\":546,\"h\":56}}"
+    },
+    {
+      "name": "内容区与底栏分区明确",
+      "pass": true,
+      "extra": "316/56"
+    },
+    {
+      "name": "点「模型配置」打开暖色设置面板",
+      "pass": true,
+      "extra": "block"
+    },
+    {
+      "name": "首次打开默认 DeepSeek",
+      "pass": true,
+      "extra": "deepseek"
+    },
+    {
+      "name": "默认地址为官方补全接口",
+      "pass": true,
+      "extra": "https://api.deepseek.com/v1/chat/completions"
+    },
+    {
+      "name": "预设地址只读且为暖底",
+      "pass": true,
+      "extra": "rgb(255, 243, 234)"
+    },
+    {
+      "name": "Key 输入框为 password 且默认空",
+      "pass": true,
+      "extra": "password"
+    },
+    {
+      "name": "默认模型 deepseek-chat，可手动输入",
+      "pass": true,
+      "extra": "deepseek-chat,deepseek-reasoner,__custom__"
+    },
+    {
+      "name": "设置面板无纵向溢出（548×438 内完整显示）",
+      "pass": true,
+      "extra": "{\"top\":64,\"bottom\":436,\"h\":372}"
+    },
+    {
+      "name": "API Key 用掩码输入（读取 type=password）",
+      "pass": true,
+      "extra": ""
+    },
+    {
+      "name": "「获取列表」走 GM_xmlhttpRequest GET /models",
+      "pass": true,
+      "extra": "GET https://api.deepseek.com/v1/models"
+    },
+    {
+      "name": "模型列表请求带 Bearer 鉴权",
+      "pass": true,
+      "extra": ""
+    },
+    {
+      "name": "下拉框动态填入 deepseek-chat / deepseek-reasoner",
+      "pass": true,
+      "extra": "deepseek-chat,deepseek-reasoner,__custom__"
+    },
+    {
+      "name": "获取成功后按钮恢复且写成功日志",
+      "pass": true,
+      "extra": "获取列表"
+    },
+    {
+      "name": "保存后关闭设置面板",
+      "pass": true,
+      "extra": "none"
+    },
+    {
+      "name": "保存日志上屏且为绿色成功态",
+      "pass": true,
+      "extra": "✅ AI配置已保存！ / 15:21:05"
+    },
+    {
+      "name": "配置同时写入 GM 与 localStorage（仅返回布尔，不回显 Key）",
+      "pass": true,
+      "extra": "{\"provider\":\"deepseek\",\"url\":\"https://api.deepseek.com/v1/chat/completions\",\"model\":\"deepseek-reasoner\",\"hasKey\":true,\"gmSaved\":true,\"localSaved\":true}"
+    },
+    {
+      "name": "刷新后从本地配置回填 provider/model/url/key",
+      "pass": true,
+      "extra": "{\"provider\":\"deepseek\",\"model\":\"deepseek-reasoner\",\"hasKey\":true}"
+    },
+    {
+      "name": "清除进度移除当前课程并清掉 pro_lms 集数",
+      "pass": true,
+      "extra": "{\"keep\":{\"outside\":1,\"inside\":0},\"classCount\":null}"
+    },
+    {
+      "name": "清理动作只触及当前课程进度（保留其它课程记录）",
+      "pass": true,
+      "extra": "{\"outside\":1,\"inside\":0}"
+    },
+    {
+      "name": "「?」给出三步操作说明",
+      "pass": true,
+      "extra": "使用顺序：① 模型配置 → 填 API Key 并保存；② 开始学习 → 按目录自动处理；③ 在运行日志看停在哪一步。直答需先保存完整配置；遇到平台提示请手动完成。"
+    },
+    {
+      "name": "点工具区域不会误触发拖拽",
+      "pass": true,
+      "extra": "{\"afterToolsLeft\":\"32px\",\"afterToolsTop\":\"32px\",\"afterDragLeft\":\"102px\",\"afterDragTop\":\"72px\",\"selectNone\":\"\"}"
+    },
+    {
+      "name": "拖标题栏按位移移动悬浮窗 (+70,+40)",
+      "pass": true,
+      "extra": "102px,72px"
+    },
+    {
+      "name": "拖拽结束后释放文本选择锁定",
+      "pass": true,
+      "extra": ""
+    },
+    {
+      "name": "最小化变成 64×64 的 R RETRI 小标",
+      "pass": true,
+      "extra": "{\"mini\":{\"panel\":\"none\",\"mini\":\"flex\",\"miniText\":\"R RETRI\"},\"miniBox\":{\"w\":\"64px\",\"h\":\"64px\",\"ow\":64,\"oh\":64}}"
+    },
+    {
+      "name": "点小标恢复 548×438 完整工作台",
+      "pass": true,
+      "extra": "{\"restoredBox\":{\"w\":\"548px\",\"h\":\"438px\",\"ow\":548,\"oh\":438},\"afterRestore\":{\"panel\":\"flex\",\"mini\":\"none\"}}"
+    },
+    {
+      "name": "非学习页点开始会明确提示网址不匹配",
+      "pass": true,
+      "extra": "⚠️ 这不是刷课的页面哦，刷课页面的网址应该匹配 */v2/web/* 或 */pro/lms/*"
+    },
+    {
+      "name": "不匹配后按钮复位「开始学习」且提醒日志为橙色警示",
+      "pass": true,
+      "extra": "开始学习 / rt-log rt-warn"
+    },
+    {
+      "name": "整个真实交互过程无未捕获 pageerror",
+      "pass": true,
+      "extra": ""
+    },
+    {
+      "name": "新引擎接管 www.gdufemooc.cn",
+      "pass": true,
+      "extra": "{\"engine\":\"2.8.0\",\"err\":null,\"shadows\":0,\"frames\":1}"
+    },
+    {
+      "name": "新引擎接管 www.xuetangx.com",
+      "pass": true,
+      "extra": "{\"engine\":\"2.8.0\",\"err\":null,\"shadows\":0,\"frames\":1}"
+    }
+  ],
+  "dialogs": []
+}

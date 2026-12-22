@@ -71,6 +71,8 @@ function main() {
     '*://*.chaoxing.com/*',
     '*://chaoxing.com/*',
     '*://*.yuketang.cn/*',
+    '*://*.gdufemooc.cn/*',
+    '*://*.xuetangx.com/*',
   ];
   const matchesOk = matchLines.length === keepMatches.length && keepMatches.every((m) => matchLines.includes(m));
   add('must', '平台收缩为三家 @match', matchesOk, matchLines.length + ' 条');
@@ -85,7 +87,9 @@ function main() {
   // ---------- C. 核心引擎（后端原样保留） ----------
   const engines = [
     ['PCount.next', '学习通零点击切节'],
-    ['leaf-item', '雨课堂直播任务点'],
+    ['function yuketang_v2()', '雨课堂 v2 全量融合引擎'],
+    ['async function solveAssessment', '雨课堂 OCR 刷题与考核处理'],
+    ['function yuketang_live_ppt', '雨课堂直播 PPT 监控'],
     ['leaf-detail', '雨课堂 v2 学习页任务点'],
     ['xtplayer', '雨课堂播放器 Vue 实例'],
     ['studentLog', '雨课堂学习页'],

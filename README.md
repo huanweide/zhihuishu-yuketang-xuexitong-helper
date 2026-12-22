@@ -1,118 +1,100 @@
 # ReTri · 网课助手
 
 > 一个系统，三个平台，**一个文件**。装一次，打开谁家的课就自动认谁家。
-> 自动看课、课中弹题、作业与考试答题。只用前端能做的那部分，不碰登录、不碰验证码、不碰正式考试。
+> 智慧树 / 学习通沿用既有看课、题库与直答内核；**雨课堂 v2.8.0 由 ReTri 暖橙工作台 + 全量融合学习引擎接管**。
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-orange.svg)](LICENSE)
 [![Tampermonkey](https://img.shields.io/badge/Tampermonkey-userscript-orange)](https://www.tampermonkey.net/)
 [![Platforms](https://img.shields.io/badge/platforms-3-blue)](#平台能力)
-[![Version](https://img.shields.io/badge/version-2.7.0-blue)](CHANGELOG.md)
-[![Verify](https://img.shields.io/badge/verify-42%20%2B%2029%20%2B%2051%20%2B%2047%20passing-brightgreen)](scripts/verify.js)
+[![Version](https://img.shields.io/badge/version-2.8.0-blue)](CHANGELOG.md)
+[![Tests](https://img.shields.io/badge/tests-273%20passing-brightgreen)](CHANGELOG.md#280-2026-12-22)
 
 ---
 
-## v2.7.0 更新：题库改成 API 直答
+## v2.8.0 更新：雨课堂全量融合
 
-**不用再拼题库 JSON，填地址和 Key，模型看完题目直接给答案。**
+按斯瑞提供的 **YuketangGoodbye v2.5.1 完整源码**（翔子酱，GPL-3.0）学习并整包融合：雨课堂不再只跑旧的静默续播，而是由原上游全部学习逻辑驱动，外层重做成 ReTri 的暖橙工作台。
 
-主窗头部点「AI 答题」就打开配置面板：
+### 三步开始
 
-- **默认 DeepSeek**：地址和模型已预填（`api.deepseek.com` / `deepseek-chat`），粘个 Key 就能用
-- **一键切硅基流动**：注册链接带邀请码 `axOmWfWi`，双方都有额度
-- **测试连通**：当场试接口，不用等到答题页才发现配错
-- **Key 只存本机**：password 输入框，写进油猴存储，不上传、不进仓库
-- **自动提交提示**：保存后自动判断「答题完成后」设置，没开自动提交会明确告诉你改哪
+1. **模型配置**：打开雨课堂页面，页面左上默认出现可拖动的暖橙工作台，点「模型配置」。默认 DeepSeek，可切 Moonshot / DashScope / OpenAI / Gemini / 自定义；填 API Key，需要时点「获取列表」选模型，或手填模型名，保存并关闭。
+2. **开始学习**：回到学习页点「开始学习」。脚本按当前网址识别 `v2/web` 目录、`pro/lms` 连播、直播课件或考试系统，并在运行日志里逐条说明进入哪个任务、做了什么。
+3. **看日志与收尾**：成功为绿色、提醒为橙色并带时间。左下「清除进度」只清当前课程和 `pro/lms` 集数；「?」随时看三步说明；「−」收成 `R RETRI` 64×64 小标，点它恢复。
 
-> 老入口没动：OCS 设置页的「题库配置」里嵌了同一套面板，想接 TikuAdapter 或自建题库照旧。
+### 融合了什么
 
-同时修掉真机复现的**双悬浮窗**，并再并入 4 项智慧树后端能力：完整离线启发式、自检熔断、看满 N 分钟自动暂停、课程中心只读扫描。
+- **雨课堂 v2 目录与合集**：遍历课程日志，识别 `shipin` 视频、`tuwen` 图文、`taolun` 讨论、`zuoye` 作业、`kaoshi` 考试、`piliang` 批量、`kejian` 课件、`ketang` 课堂；展开批量合集逐项处理。视频进页后静音、默认 2×、监听暂停续播、轮询任务完成；音频、讨论、课件、内嵌视频均有对应流程。
+- **作业、考试与课件**：`html2canvas` 截图 → `Tesseract` 简体中文 OCR → 多模型判定题型给答案 → 单选题/判断题/多选题点选提交；整份导航、已选跳过、最终交卷确认；含正式考试自动开始、等待成绩页与退出。课件 Swiper 逐页停留与视频进度到末尾检测照旧。
+- **直播 PPT 与 pro/lms**：直播全屏页用 `MutationObserver` + 定时器抓题作答；`pro/lms` 新旧入口分别处理目录点击、下一集、集数持久化、20 秒无视频刷新重入，并保留上游切屏事件钩子。
+- **上游配置预设与状态**：六家服务商预设与 `/models` 动态列表、模型手动输入、`GM_*` + `localStorage` 双写回填；日志、进度、集数与上游键名兼容。
+- **源码入口**：完整函数与分支见 [融合引擎源码](packages/retri-lab/retri-lab.js)；上游作者署名保留在文件头与产物。
 
-## v2.6.0 更新：前端重建 + 智慧树增强并入
+### 许可与依赖
 
-这次不是换皮，是把两套代码里**真正跑通过的能力**合进一个文件：
+- 从 v2.8.0 起整包按 **GPL-3.0-or-later** 分发（完整正文见 [LICENSE](LICENSE)）；原 ReTri MIT 副本保留为 [LICENSE-MIT-RETRI](LICENSE-MIT-RETRI)。再分发请保留署名与相同许可。
+- 雨课堂 OCR 依赖两个 `@require`：jsDelivr 的 `html2canvas@1.4.1`、unpkg 的 `tesseract.js@v2.1.0`。首次识别需联网获取识别语言数据；若脚本管理器拦截外部依赖，工作台会提示 `OCR 依赖未加载`。
+- API Key 只存本机油猴存储与页面 `localStorage`（上游 `ykt_ai_conf`），不要提交配置、截图或日志中的私密内容。
 
-- **前端重建**：设计令牌驱动的主题 v2——暖橙品牌色、信息分层卡片、按钮三态 + 点击脉冲、无障碍减弱动画。每个菜单、每个按钮点了都有面板内反馈。
-- **在场让权**：你在电脑前时脚本不抢控制，离开 90 秒才接管（源自智慧树包 `15-presence.js`，14 项单测覆盖）。
-- **拟人节奏**：0.3%/tick 概率、30~90 秒随机短暂停顿，配合在场让权，避免机器特征。
-- **离线启发式**：零网络零 Key 的题干推理（绝对化词 / 判断题 / 以上都对 / 关键词重合），低置信直接返回 `null` 交人工——不瞎蒙。
-- **真实学习统计**：只在视频真播放时计时（原实现暂停也计），记录 bank/llm/heuristic 来源分布与习惯分进度。
-- **进展看门狗**：4/8/12/16 分钟分级提示，T4 交人，不替用户做决定。
-
-> 这些能力原本在独立的智慧树包里跑着，但**没进统一版**。这次按「有单测 / 真机证据」筛过才合，红线不变：不 seek、不碰正式考试、验证码交人。
+> 本次真实验收范围：真 Chrome 注入最终产物，在仿真学习页验证界面、配置、交互；OCR/模型/考核流程用本地桩与行为单测验证。没有登录真实账号或实际参加正式考试；平台改版、验证码、真人监考或网络拦截仍需按页面日志人工处理。
 
 ## 一个文件，三个平台
 
-**ReTri 网课助手** = 经大量真实课程实测的稳定看课/答题内核 + 暖橙主题 v2 + 打印入口与题库自配通道。
+**ReTri 网课助手** = 智慧树 / 学习通沿用既有看课与答题内核；雨课堂由 v2.8.0 暖橙工作台 + 全量融合引擎接管。一个产物装进 Tampermonkey，不依赖后端服务。
 
-只做三家：超星学习通 / 知到智慧树 / 雨课堂。其余站点不注入、不运行（`@match` 白名单收缩，edu.cn/org.cn 泛域名全部移除）。
+只做三家：超星学习通 / 知到智慧树 / 雨课堂。主页名校验白名单覆盖 `*.yuketang.cn`、`*.gdufemooc.cn`、`*.xuetangx.com`；雨课堂这三家域名只执行新引擎，避免新旧悬浮窗和播放器双接管，其他平台走原逻辑。
 
 **安装 / 更新地址（点一次，之后油猴自动检查更新）：**
 
-https://cdn.jsdelivr.net/gh/huanweide/zhihuishu-yuketang-xuexitong-helper@master/dist/rui-course-assistant.user.js
+https://cdn.jsdelivr.net/gh/huanweide/zhihuishu-yuketang-xuexitong-helper@v2.8.0/dist/rui-course-assistant.user.js
 
-> 纯前端实现：只在平台页面能力范围内自动化，不碰登录、不碰验证码、不碰正式考试。付费题库入口已移除，题库可接社区接口或自建 TikuAdapter。
+> 付费题库入口已移除，题库可接社区接口或自建 TikuAdapter。雨课堂 v2.8 按用户要求保留上游的全部自动作答/提交/讨论/考试流程，具体行为与依赖见本页开头；使用前请确认所在课程允许的范围。
 
 ## 平台能力
 
 | 能力 | 智慧树 | 学习通 | 雨课堂 |
 |---|:---:|:---:|:---:|
 | 自动看课 | ✅ | ✅ | ✅ |
-| 自动跳下一节 | ⚠️ | ✅ | ⚠️ |
-| 课中弹题 | ✅ | ⚠️ | ✅ |
-| 作业 / 考试答题 | ✅ | ✅ | ✅ |
-| AI 解题（OpenAI 兼容） | ✅ | ✅ | ✅ |
-| 自检熔断 | ✅ | ✅ | ✅ |
+| 自动进入下一任务 / 集数 | ⚠️ 受无点击限制 | ✅ | ✅ 上游目录/下一集流程 |
+| 课中 / 直播 PPT 弹题 | ✅ | ⚠️ | ✅ |
+| 作业 / 考试作答与提交 | ✅ | ✅ | ✅ 含整卷导航、交卷、正式考试自动开始/等成绩 |
+| 多模型解题 | ✅ OpenAI 兼容 | ✅ OpenAI 兼容 | ✅ 六家预设 + 自定义 + OCR |
+| 批量合集 / 课件逐页 / 讨论自动评论 | — | — | ✅ |
+| 自检熔断 | ✅ | ✅ | — 新引擎使用上游流程与日志 |
 
-## 界面预览（v2.7.0 真浏览器截图）
+## 界面预览（v2.8.0 真 Chrome 仿真验收）
 
-**API 直答**：主窗头部点「AI 答题」直接开面板，地址与模型已预填 DeepSeek，「测试连通」当场验证 Key：
+以下是最终产物注入真 Chrome 后的 548×438 暖橙工作台，页面为本地仿真学习页，接口使用测试桩，不含个人账号或真实 Key。
 
-| 配置面板 | 测试连通 |
+| 初始三步指引 | 模型配置（默认 DeepSeek） |
 |---|---|
-| ![API 面板](docs/qa-screenshots-2.7.0/API直答-配置面板.png) | ![测试连通](docs/qa-screenshots-2.7.0/API直答-测试连通.png) |
+| ![初始三步](docs/qa-screenshots-2.8.0/01-学习台-初始三步.png) | ![模型配置](docs/qa-screenshots-2.8.0/03-模型配置-默认DeepSeek.png) |
+| **获取模型并保存成功（绿色日志）** | **网址不匹配（按钮复位 + 橙色提醒）** |
+| ![保存成功](docs/qa-screenshots-2.8.0/04-已保存-成功日志.png) | ![运行日志](docs/qa-screenshots-2.8.0/06-运行日志-不匹配提示.png) |
 
-**单悬浮窗**：智慧树页面上只留一个主窗，OCS 设置层默认收起，需要时点主窗「设置」展开：
+最小化小标：![最小化](docs/qa-screenshots-2.8.0/05-最小化-R-RETRI.png)　完整整页截图与 JSON 报告见 [docs/qa-screenshots-2.8.0](docs/qa-screenshots-2.8.0)。v2.7.0 旧界面预览仅保留作历史截图，不代表当前雨课堂界面。
 
-![单悬浮窗](docs/qa-screenshots-2.7.0/API直答-单悬浮窗.png)
+### 各平台进入下一节的路径
 
-**三平台同一套界面**：
-
-| 平台 | 首页 | 菜单展开 |
-|---|---|---|
-| 雨课堂 | ![雨课堂首页](docs/qa-screenshots-2.7.0/雨课堂-01-首页.png) | ![雨课堂菜单](docs/qa-screenshots-2.7.0/雨课堂-02-菜单.png) |
-| 智慧树 | ![智慧树首页](docs/qa-screenshots-2.7.0/智慧树-01-首页.png) | ![智慧树菜单](docs/qa-screenshots-2.7.0/智慧树-02-菜单.png) |
-| 学习通 | ![学习通首页](docs/qa-screenshots-2.7.0/学习通-01-首页.png) | ![学习通菜单](docs/qa-screenshots-2.7.0/学习通-02-菜单.png) |
-
-**首页四个快捷入口各归其位**：使用须知 → README 锚点，GitHub → 仓库，更新日志 → 弹窗加载，如何关闭脚本 → 三步说明弹窗。每个按钮点击后都有面板内提示，不再「点了跟没点一样」。
-
-**增强模块挂载实测**：
-
-![增强模块](docs/qa-screenshots-2.7.0/增强模块-全部挂载.png)
-
-完整截图见 [docs/qa-screenshots-2.7.0](docs/qa-screenshots-2.7.0)。
-
-三个平台都能看课。区别在**切下一节的方式**：
-
-- **学习通** 调页面自带的 `PCount.next()`，零 DOM 点击 —— 最干净
-- **雨课堂** 按任务点顺序点下一个 `leaf-item`，页面出现异常文案会自动停手
-- **智慧树** 只能用无点击路径（SPA 方法 / URL 深链 / 原生按钮），合成点击会被判脚本
+- **学习通**：调页面自带的 `PCount.next()`，零 DOM 点击。
+- **智慧树**：沿用无点击路径（SPA 方法 / URL 深链 / 原生按钮）。
+- **雨课堂 v2.8**：`v2/web` 逐项进入目录任务，完成后返回并继续下一项；`pro/lms` 通过页面下一集按钮/目录状态推进；`lesson/fullscreen` 监听翻页题目；考试系统整卷处理后等待成绩页。细节以上方融合说明与源码为准。
 
 ---
 
-## 和同类项目怎么对齐的
+## 早期版本的对齐记录（智慧树 / 学习通仍沿用）
 
-逻辑不是拍脑袋写的，关键路径逐条对照了 GitHub 上两个成熟项目的源码：
+以下记录 v0.5–v2.7 对旧内核的对照与修补；v2.8.0 起雨课堂域名不再执行这一旧内核，而以本页上方的全量融合引擎为准。
 
 | 平台 | 对照来源 | 对齐结论 |
 |---|---|---|
 | 学习通 | [ocsjs/ocsjs](https://github.com/ocsjs/ocsjs) `cx.ts`（分支 5.0） | `PCount.next(count, chapterId, courseId, clazzId, '')` 参数与顺序一致；跳转前回写 `top._preChapterId`；任务点媒体选择器对齐为 `#video,#audio` |
-| 雨课堂 | 同上 `yuketang.ts` | 任务点选择器 `div.leaf-item` / `.leaf-item-tag` / `[class*=yuanquangou]` 一致；倍速必须走 `.xtplayer.__vue__.player.options.speed` 再 `init()`；补上 AI 数字人视频选择器 |
+| 雨课堂（v2.7 及以前的旧内核） | 同上 `yuketang.ts` | 旧内核曾对齐 `div.leaf-item` / `.leaf-item-tag` / `[class*=yuanquangou]`、`.xtplayer.__vue__.player.options.speed` 与 AI 数字人选择器；v2.8 起雨课堂改用上游完整引擎 |
 | 智慧树 | 同上 `zhs.ts` | 弹题容器 `#playTopic-dialog`、目录 `clearfix.video`、完成标记 `time_icofinish`、倍速面板 `speedList`、当前项 `current_play` 全部一致 |
 
-本轮的修补点（0.5.0）：
+当时的修补点（0.5.0）：
 
 - **学习通**：`findVideo()` 从只认 `<video>` 扩展到 `#video,#audio` + 容器下钻，纯音频课程也能看；切节前补 `top._preChapterId`
-- **雨课堂**：`getVideo()` 补 `.digital-human-video-element-selector`，AI 数字人课件也能接管
+- **雨课堂（旧内核，已被 v2.8 替代）**：`getVideo()` 曾补 `.digital-human-video-element-selector`，用于 AI 数字人课件
 - **智慧树**：对照后确认无需改动，只补了证据链
 
 ---
@@ -127,13 +109,13 @@ https://cdn.jsdelivr.net/gh/huanweide/zhihuishu-yuketang-xuexitong-helper@master
 
 | 下载 |
 |---|
-| [rui-course-assistant.user.js](https://cdn.jsdelivr.net/gh/huanweide/zhihuishu-yuketang-xuexitong-helper@master/dist/rui-course-assistant.user.js) |
+| [rui-course-assistant.user.js](https://cdn.jsdelivr.net/gh/huanweide/zhihuishu-yuketang-xuexitong-helper@v2.8.0/dist/rui-course-assistant.user.js) |
 
 点链接 → Tampermonkey 弹出安装页 → 点「安装」。
 
-按域名自动识别平台：打开谁家的课就只跑谁家的逻辑，三家平台共用同一个文件。
+按域名自动识别平台：打开谁家的课就只跑谁家的逻辑，三家平台共用同一个文件。雨课堂新工作台依赖脚本管理器加载 `@require` 与跨域请求 `@connect`，首次使用请允许 Tampermonkey 的网络请求授权。
 
-> 打不开就用 [Releases](https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper/releases) 下载同名文件，直接拖进浏览器。
+> 打不开就用 [v2.8.0 Release](https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper/releases/tag/v2.8.0) 下载同名脚本文件，直接拖进浏览器。
 
 ### 3. 打开网课页面
 
@@ -182,18 +164,28 @@ https://cdn.jsdelivr.net/gh/huanweide/zhihuishu-yuketang-xuexitong-helper@master
 
 </details>
 
-### 雨课堂
+### 雨课堂（v2.8.0 全量融合引擎）
 
-<details>
-<summary>功能与注意事项</summary>
+<details open>
+<summary>功能、页面分支与注意事项</summary>
 
-**自动看课**：工具条第一个 ▶️ 按钮，默认 1.5× 静音。播完自动切下一个未完成任务点。
+**入口**：装好后打开雨课堂 / 粤港澳 / 学堂在线对应页面，左上角出现可拖动的暖橙「ReTri 雨课堂学习台」。这是独立工作台，不是 v2.7 的旧 OCS 浮窗；旧实时题协议由新引擎的上游 DOM/OCR 流程替代。
 
-**实时题**：WebSocket 拦截 `fetchtimeline` / `unlockproblem`，题目一出现就能拿到。
+**模型配置**：首次默认 DeepSeek，预设 API 地址只读带入（自定义服务商可填地址）；输入 Key（密码框）→ 可选「获取列表」拉取 `/models` → 选择或手填模型 →「保存并关闭」。保存后日志变绿，刷新仍从本机配置回填。
 
-**答题**：走协议层 `POST /api/v3/lesson/problem/answer`，不产生 DOM 点击事件。
+**自习连播 / v2/web 目录**：
 
-**代价**：接口一改就失效；`dt` 时间戳是伪造的，服务端可校验。
+- 遍历课程日志中的任务，已完成的按页面完成标记跳过；视频进入后等待播放器，默认静音、2 倍速，监听播放提示并在暂停时恢复，按进度轮询到完成，再返回目录处理下一项。
+- 音频、图文、讨论、课堂分支各有独立处理；图文/讨论会定位首条正文、填编辑器并点发布，用于满足讨论任务。
+- 批量合集先展开任务容器再逐项进入；课件按页停留（上游 `pptTime=3000` ms），遇到内嵌视频则检查进度显示到末尾。作业/考试进入 OCR + 模型作答流程。
+
+**刷题与考核**：对当前题目区域截图为白底 2× PNG，再用 Tesseract `chi_sim` 识别文字；提示词要求模型只返回「正确答案：对/错」或 A–F。对错映射 A/B，单选/多选按对应 label 点击，然后找局部或全局「提交」按钮。整份考核按题目导航逐题处理、跳过已选，最后交卷并确认；正式考试页可自动开始、等待成绩页并退出。
+
+**直播 PPT / pro-lms 与考试系统**：`/lesson/fullscreen` 用 DOM 监听 + 定时器持续发现题目；`/pro/lms` 分新旧页面，旧页按目录点击视频，新页从当前集开始，处理视频或等待、完成后点下一集，并用本地集数避免重入。考试域名 `examination.xuetangx.com` 自动走考试流程。
+
+**停止 / 清理**：当前版本按上游完整保留自动流程，没有单独的“暂停连播”开关；关闭或刷新页面会中止当前页面脚本。工作台左下「清除进度」只删除当前课程在本机的进度与 `pro_lms_classCount`，不是立即暂停正在执行的循环，也不会清掉 API 配置或其他课程。需要停手就直接关闭该页面。出现警告请先看日志，若页面结构变化或选项未匹配，需人工核对后操作。
+
+**已知边界**：上游流程依赖页面 DOM、Element UI 类名、网络与模型输出；真实平台改版、OCR 错字、模型拒绝或验证码/外部监考会导致失败，不保证答案正确。本次没有对真实账号正式考试做端到端实测。API Key 会保存在本机油猴存储与页面 `localStorage`，敏感环境请勿共用浏览器配置。
 
 </details>
 
@@ -201,7 +193,9 @@ https://cdn.jsdelivr.net/gh/huanweide/zhihuishu-yuketang-xuexitong-helper@master
 
 ## AI 配置
 
-三个平台各自独立存储（Tampermonkey 按脚本隔离），都支持任意 OpenAI 兼容接口：
+**雨课堂 v2.8** 用暖橙工作台自己的「模型配置」，与旧 OCS 配置分开。上游预设六家：DeepSeek、Moonshot（月之暗面）、DashScope（通义千问兼容接口）、OpenAI、Gemini、自定义。OpenAI 兼容接口走 `/chat/completions` 与 Bearer Auth，Gemini 走 `:generateContent` 且 Key 放 URL 参数；模型可用预设、`/models` 返回列表或手填。配置同时写 `GM_setValue('ykt_ai_conf')` 与 `localStorage['ykt_ai_conf']`，界面不提供第三方测试连通按钮，日志会报告模型列表、请求错误与作答结果。
+
+**智慧树 / 学习通** 沿用旧 OCS 的独立配置，支持任意 OpenAI 兼容接口：
 
 | 服务 | API 地址 | 模型名 |
 |---|---|---|
@@ -219,54 +213,45 @@ Key 只存在本机脚本存储里，不上传。
 
 ## 自我验收（完成判别标准）
 
-这个仓库有三个独立子项目，改动容易「构建成功但实际失效」。所以把「能用」拆成机器可判定的条目，跑一条命令出结论：
+改动容易「构建成功但实际失效」，所以把「能用」拆成机器可判定的条目。先在仓库根目录构建唯一产物，再跑全量回归：
 
 ```bash
-node scripts/verify.js
+node scripts/build-all.js
+node scripts/verify.js                    # 43 项：产物/功能/安全/语法
+node scripts/check-wiring.js              # 29 项：主窗按钮与反馈接线
+node scripts/test-llm-direct.js           # 51 项：旧 OCS API 直答内核
+node scripts/test-yuketang-silent.js      # 41 项：历史 OCS 雨课堂静默续播基线
+node scripts/test-yuketang-merge.js       # 67 项：v2.8 静态契约 + 真实模块行为单测
+node scripts/qa-yuketang-2.8.js           # 42 项：真 Chrome 注入最终产物的界面/交互验收
 ```
 
-**判定规则：`必须项` 失败为 0 = 本轮迭代完成。** 有 `必须项` 失败就返回非 0，不允许提交。
+**判定规则：失败为 0 才算本轮通过。** 任一条目失败进程返回非 0，不带病交付。
 
-检查分五类，共 89 项：
+| 门禁 | 本次实测 | 覆盖重点 |
+|---|---:|---|
+| `verify.js` | 43 / 43 | 唯一产物、版本与 GPL 头、七个 @match、功能契约、无硬编码凭据、语法 |
+| `check-wiring.js` | 29 / 29 | OCS 主窗按钮 id 存在、事件绑定、状态反馈与主题样式 |
+| `test-llm-direct.js` | 51 / 51 | 旧 OCS AI 配置、Provider、Key 不回显/不进产物 |
+| `test-yuketang-silent.js` | 41 / 41 | 旧 OCS `v2_watch` / `ai_watch` 的既有不 seek、不主动暂停等基线 |
+| `test-yuketang-merge.js` | 67 / 67 | 产物内嵌完整引擎、29 个函数/关键分支、OCR 选项与错误、OpenAI/Gemini/Key 校验、单选/判断/多选、整卷 OCR→模型→点击→交卷确认、考试开始/成绩等待 |
+| `qa-yuketang-2.8.js` | 42 / 42 | 真 Chrome：单窗挂载、暖橙初始三步、设置面板无溢出、拉取模型、保存/刷新回填、GM+localStorage、清进度保留其它课程、拖动/最小化、无效网址复位与橙色警示、三家域名接管 |
+| **合计** | **273 / 273** | 本次执行时间 2026-12-22；单元/集成使用本地桩，真浏览器使用仿真页面 |
 
-| 类别 | 检查什么 |
-|---|---|
-| 产物完整性 | 文件存在、UserScript 头、版本号、`@run-at`、`@match` 覆盖各平台域名 |
-| 功能契约 | 每个平台的关键实现必须在产物里：`PCount.next`、`_preChapterId`、`#video,#audio`、`xtplayer`、`leaf-item`、`fetchtimeline`、`/api/v3/lesson/problem/answer`、`playTopic-dialog`、`SelfGuard` 等 |
-| 安全基线 | 无硬编码 API Key / 私钥 / GitHub Token、无 `eval` / `new Function`、无明文 http 外链 |
-| 能力声明 | `SKILL.md` 的能力矩阵必须覆盖三个平台 |
-| 单文件包 | 三平台关键实现都在、域名门控完整、`@run-at document-start`、`@match` 覆盖三家 |
-
-另有一条独立的接线检查，专治「改样式把按钮绑定改断」：
-
-```bash
-node scripts/check-wiring.js
-```
-
-它比对面板里的元素与代码里的引用，确认三件事：引用的 id 真的存在、13 个关键控件都绑了事件、看课/答题/保存都有状态反馈。当前 18 项全过。
-
-配套的每平台门禁：
-
-```bash
-node scripts/build-all.js                 # 三平台构建
-cd packages/zhihuishu && node test/run.js # 智慧树 762 项单测
-```
-
-**每轮改动的固定闭环**：改代码 → 构建 → `verify.js` → 平台单测 → 提交。任何一环不过就停下来修，不带病提交。
+`test-yuketang-silent.js` 验证的是仍保留在旧包中的 OCS 函数；在雨课堂三家域名上 v2.8 新引擎先接管，旧包被门控跳过。`test-yuketang-merge.js` 动态载入真实模块内部函数，不直接调用生产网络；`qa-yuketang-2.8.js` 截图写入 [docs/qa-screenshots-2.8.0](docs/qa-screenshots-2.8.0)，报告为其中 `report.json`。
 
 `verify.js` 支持 `--json`（给 CI 消费）和 `--strict`（警告也算失败）。
 
 ---
 
-## 给 Agent 的技能包
+## 早期平台技能包（雨课堂条目仅历史）
 
-`skills/` 下是三份平台操作知识：页面怎么认、元素怎么找、操作按什么顺序、哪里不能碰。
+`skills/` 下保留三份早期平台知识；智慧树、学习通仍可参考，雨课堂条目描述 v2.8 之前的旧 OCS 内核，不再是当前雨课堂行为说明。雨课堂开发与验收请以本页 v2.8 段落、[全量引擎源码](packages/retri-lab/retri-lab.js)与 [更新日志](CHANGELOG.md)为准。
 
 | 技能 | 内容 |
 |---|---|
 | [智慧树](skills/platform-zhihuishu/SKILL.md) | 视频接管、弹题处理、无点击切节路径 |
 | [学习通](skills/platform-chaoxing/SKILL.md) | `#video,#audio` 识别、`PCount.next` 切节、填涂节奏 |
-| [雨课堂](skills/platform-yuketang/SKILL.md) | Vue 实例倍速、任务点切节、WebSocket 实时题 |
+| [雨课堂](skills/platform-yuketang/SKILL.md)（历史） | v2.7 及以前的旧 OCS Vue 实例倍速、任务点切节、WebSocket 实时题；v2.8 已由全量融合引擎替代 |
 
 **没有做「操控电脑的 MCP」**，原因写在 [skills/README.md](skills/README.md)：误点提交不可撤销、账号风险不可控，而且和页面内脚本能力重复。技能包只提供知识，执行由人或用户明确授权的工具完成。
 
@@ -283,7 +268,7 @@ cd packages/zhihuishu && node test/run.js # 智慧树 762 项单测
 | 行为统计分布 | 鼠标事件密度、点击前瞬移 | ❌ 运行时事实 |
 | 服务端审计 | 作答时长、IP、设备 | ❌ 不在前端控制范围 |
 
-平台实际部署强度不同：**智慧树已在查 `isTrusted`**（有前端源码实证），学习通无公开证据，雨课堂未知。
+平台实际部署强度不同：**智慧树已在查 `isTrusted`**（有前端源码实证），学习通无公开证据，雨课堂 v2.8 以上游 DOM 流程重做且保留其切屏事件钩子，实际平台检测与服务端审计未知。
 
 完整分析：[学习通检测报告](packages/chaoxing/DETECTION.md) · [三平台反检测研究](docs/RESEARCH.md)
 
@@ -294,46 +279,53 @@ cd packages/zhihuishu && node test/run.js # 智慧树 762 项单测
 ```
 rui-course-assistant/
 ├── dist/
-│   └── rui-course-assistant.user.js   唯一正式产物（三平台单文件）
+│   └── rui-course-assistant.user.js   唯一正式产物（三平台单文件，约 1.14 MB）
 ├── packages/
-│   ├── base/base-ocs.user.js          OCS 内核底座（唯一构建输入）
+│   ├── base/base-ocs.user.js          OCS 旧内核底座（其他平台沿用）
+│   ├── retri-lab/retri-lab.js         v2.8 雨课堂全量融合引擎（暖橙工作台 + 上游全部逻辑）
 │   ├── zhihuishu/                     自研智慧树包（增强逻辑来源，独立产物）
 │   ├── chaoxing/                      学习通看课 + 考试答题 + 检测文档
-│   └── yuketang/                      WebSocket 拦截 + 实时题 + 看课
+│   └── yuketang/                      早期 WebSocket 雨课堂包（历史来源）
 ├── scripts/
-│   ├── build-dist.js                  统一版构建（替换 + 末尾追加模块）
-│   ├── theme-v2.js                    主题令牌 v2
-│   ├── enhance-modules.js             5 个并入的增强能力（独立 IIFE）
-│   ├── verify.js                      产物验收
-│   ├── check-wiring.js                按钮接线检查（含 OCS 首页按钮组）
-│   ├── qa-buttons.js                  按钮点击 E2E
-│   └── qa-release.js                  三平台截图 + 增强模块验收
-├── docs/qa-screenshots-2.7.0/         三平台真浏览器截图
-├── skills/                            给 Agent 的三平台操作技能包
+│   ├── build-all.js                   调用统一版构建
+│   ├── build-dist.js                  UserScript 头 + 域名门控 + 追加融合引擎
+│   ├── theme-v2.js                    暖橙主题令牌 v2
+│   ├── enhance-modules.js             旧平台增强能力（独立 IIFE）
+│   ├── verify.js                      产物验收 43 项
+│   ├── check-wiring.js                旧主窗按钮接线 29 项
+│   ├── test-llm-direct.js             旧 API 直答单测 51 项
+│   ├── test-yuketang-silent.js        旧雨课堂静默基线 41 项
+│   ├── test-yuketang-merge.js         v2.8 融合契约 + 行为单测 67 项
+│   └── qa-yuketang-2.8.js             真 Chrome 注入最终产物验收 42 项
+├── docs/qa-screenshots-2.8.0/         v2.8 真 Chrome 截图与 report.json
+├── docs/qa-screenshots-2.7.0/         历史界面截图
+├── LICENSE                            GPL-3.0-or-later 完整正文
+├── LICENSE-MIT-RETRI                  原 ReTri MIT 许可副本
+├── CHANGELOG.md                       版本记录（2.8.0 在最上方）
+├── skills/                            早期平台操作知识（雨课堂行仅历史）
 └── README.md
 ```
 
 ### 开发
 
 ```bash
-node scripts/build-dist.js      # 构建统一版（v2.7.0）
-node scripts/verify.js          # 产物验收 41 项
-node scripts/check-wiring.js    # 按钮接线 29 项
-node scripts/qa-buttons.js      # 按钮点击 E2E 15 项
-node scripts/qa-release.js      # 三平台截图 + 增强模块 35 项
+node scripts/build-all.js             # 构建唯一产物 v2.8.0
+node scripts/verify.js                # 43 项契约与安全检查
+node scripts/test-yuketang-merge.js   # 67 项全量融合单测
+node scripts/qa-yuketang-2.8.js       # 42 项真 Chrome 仿真验收
 ```
 
-各平台包内可独立构建（智慧树 `node build.js`，雨课堂 `npm install && npm run build`）。
+依赖包内保留独立研究脚本；雨课堂当前交付只认 `dist/rui-course-assistant.user.js`，不要用旧 `packages/yuketang` 的单包产物覆盖它。
 
 ---
 
 ## 使用须知
 
-- **只填不交**：学习通与智慧树默认不自动交卷，交卷永远手动
-- **不做正式考试**：教育部令第 41 号覆盖章节测试与期末考试，行业头部项目全部划线「不支持正式考试」
-- **验证码交人**：遇到滑块 / 人脸，脚本停手，不尝试破解
-- **自担风险**：这是技术项目，不构成任何合规建议。用不用、怎么用，自己判断
+- **智慧树 / 学习通**：沿用旧内核默认，学习通默认只预览不填涂；这两家不因本次雨课堂升级而改变。
+- **雨课堂 v2.8**：按用户提供的完整上游直接融合，作业/考试会自动选择并提交，整卷结束会尝试交卷/提交确认，正式考试页会自动开始、等成绩、退出，讨论会自动发布；这些动作由页面内脚本自动执行，没有逐题人工确认。
+- **验证码 / 监考 / 平台拦截**：新引擎没有验证码识别模型；遇到滑块、人脸、真人监考或平台提示需人工处理，OCR 识别和模型答案也可能错。
+- **使用范围**：这是本地开发与测试项目，自动化提交、账号访问和平台规则由使用者自行判断；不要把私密 Key、真实账号信息或未脱敏日志提交到仓库。
 
 ## 协议
 
-MIT
+整体 **GPL-3.0-or-later**（并入 GPL-3.0 的 YuketangGoodbye 后组合分发）。完整条款见 [LICENSE](LICENSE)；原 ReTri MIT 副本见 [LICENSE-MIT-RETRI](LICENSE-MIT-RETRI)。`雨课堂全量融合引擎`署名：上游翔子酱，ReTri 集成修改 huanweide。

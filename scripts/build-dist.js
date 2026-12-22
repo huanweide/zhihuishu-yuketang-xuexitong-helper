@@ -22,7 +22,7 @@ const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'packages/base/base-ocs.user.js');
 const OUT = path.join(ROOT, 'dist/rui-course-assistant.user.js');
 
-const VERSION = '2.7.1';
+const VERSION = '2.8.0';
 const HOME = 'https://github.com/huanweide/zhihuishu-yuketang-xuexitong-helper';
 const RAW =
   'https://cdn.jsdelivr.net/gh/huanweide/zhihuishu-yuketang-xuexitong-helper@master/dist/rui-course-assistant.user.js';
@@ -57,13 +57,20 @@ header = setLine(header, 'version', VERSION);
 header = setLine(
   header,
   'description',
-  'ReTri 网课助手：智慧树 / 知到、超星学习通、雨课堂 三家平台的看课助手。自动连播、自动跳节、课中弹题作答、LLM 答题与社区题库自配、倍速静音，内置打印 / 存 PDF。'
+  'ReTri 网课助手：智慧树 / 知到、超星学习通、雨课堂。v2.8.0 将 YuketangGoodbye v2.5.1 全量雨课堂逻辑融入 ReTri：暖橙学习台、模型配置、OCR 刷题、连播与合集/课件/考核任务；内置打印 / 存 PDF。'
 );
-header = setLine(header, 'author', 'huanweide（ReTri）');
+header = setLine(header, 'author', 'huanweide（ReTri） · YuketangGoodbye 翔子酱');
+header = setLine(header, 'license', 'GPL-3.0-or-later（含 GPL-3.0 上游）');
 header = setLine(header, 'homepage', HOME);
 header = setLine(header, 'source', HOME);
 header = setLine(header, 'updateURL', RAW);
 header = setLine(header, 'downloadURL', RAW);
+for (const dep of [
+  'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
+  'https://unpkg.com/tesseract.js@v2.1.0/dist/tesseract.min.js',
+]) {
+  if (!header.includes('@require ' + dep)) header = header.replace('// ==/UserScript==', '// @require    ' + dep + '\n// ==/UserScript==');
+}
 
 // 删除商业与追踪痕迹（enncy / icodef 是社区题库通道，保留给用户自配）
 header = dropLine(header, 'icon');
@@ -93,6 +100,8 @@ const KEEP_MATCH = [
   '*://*.chaoxing.com/*',
   '*://chaoxing.com/*',
   '*://*.yuketang.cn/*',
+  '*://*.gdufemooc.cn/*',
+  '*://*.xuetangx.com/*',
 ];
 {
   const lines = header.split('\n');
@@ -936,7 +945,22 @@ const PRINT_MODULE = `
 
 const { ENHANCE_MODULES } = require('./enhance-modules');
 
-text = text + '\n' + MERGE_UI_MODULE + '\n' + SELFGUARD_MODULE + '\n' + PRINT_MODULE + '\n' + ENHANCE_MODULES + '\n' + LLM_DIRECT_STANDALONE;
+const legacyBundle = text + '\n' + MERGE_UI_MODULE + '\n' + SELFGUARD_MODULE + '\n' + PRINT_MODULE + '\n' + ENHANCE_MODULES + '\n' + LLM_DIRECT_STANDALONE;
+// 雨课堂全量融合：三家目标域只跑新引擎；其余域继续走原 OCS 底座，避免双窗、双播放、双提交。
+const RETRI_HOST = /^(?:[^.]+\.)*(?:yuketang\.cn|gdufemooc\.cn|xuetangx\.com)$/i;
+const RETRI_LAB = fs.readFileSync(path.join(ROOT, 'packages/retri-lab/retri-lab.js'), 'utf8').replace(/\r\n/g, '\n').trimEnd();
+text = [
+  '/* ===== ReTri v' + VERSION + ' · 雨课堂全量融合层 =====',
+  ' * 三家雨课堂相关域：整包旧 OCS/辅助模块不执行，只运行 GPL-3.0 上游融合引擎。',
+  ' * 智慧树与学习通：legacyBundle 原样执行，由 ReTri 既有模块接管。',
+  ' */',
+  'if (!(' + RETRI_HOST.toString() + ').test(location.hostname)) {',
+  legacyBundle,
+  '}',
+  '',
+  RETRI_LAB,
+  '',
+].join('\n');
 
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, text, 'utf8');
